@@ -5,9 +5,4 @@ public class DotCase extends GenericCase {
         super('.');
     }
 
-    @Override
-    public String name() {
-        return "dot.case";
-    }
-
 }

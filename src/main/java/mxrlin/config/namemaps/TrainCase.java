@@ -41,9 +41,5 @@ public class TrainCase implements INameMap {
 
         return sb.toString();
     }
-    @Override
-    public String name() {
-        return "Train-Case";
-    }
 
 }

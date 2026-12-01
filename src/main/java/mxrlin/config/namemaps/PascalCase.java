@@ -27,8 +27,4 @@ public class PascalCase extends DefaultTokenizer {
         }
         return sb.toString();
     }
-    @Override
-    public String name() {
-        return "PascalCase";
-    }
 }

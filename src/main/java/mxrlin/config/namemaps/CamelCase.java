@@ -5,11 +5,6 @@ import java.util.Locale;
 public class CamelCase extends DefaultTokenizer {
 
     @Override
-    public String name() {
-        return "camelCase";
-    }
-
-    @Override
     public String toName(String[] words) {
         if (words == null || words.length == 0) {
             return "";
