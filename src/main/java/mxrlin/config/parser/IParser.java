@@ -5,6 +5,6 @@ import java.util.Map;
 
 public interface IParser {
 
-    Map<String, Object> parse(InputStream inputStream);
+    ParseResult parse(InputStream inputStream);
 
 }
