@@ -34,13 +34,19 @@ public class PropertiesParser extends AbstractParser {
 
                 int equalIndex = trimmed.indexOf('=');
                 if(equalIndex <= 0) continue;
-                String keyMapped = trimmed.substring(0, equalIndex);
+                String keyMapped = trimmed.substring(0, equalIndex).trim();
                 ParsedKey key = new ParsedKey(nameMap.getInstance().toList(keyMapped));
 
-                if(filterByKeys && !keys.contains(key)) continue;
-
+                if(filterByKeys){
+                    ParsedKey matched = findMatchingKey(keys, key);
+                    if(matched == null) continue;
+                    key = matched;
+                }
                 String value = stripQuotes(trimmed.substring(equalIndex+1).trim());
-                parsedObjects.add(new ParsedObject(key, value));
+
+                if(key.hasTargetType()){
+                    parsedObjects.add(new ParsedObject(key, value, key.getTargetType()));
+                }else parsedObjects.add(new ParsedObject(key, value));
             }
 
             return new ParseResult(parsedObjects);
@@ -49,26 +55,11 @@ public class PropertiesParser extends AbstractParser {
         }
     }
 
-    @Override
-    public ParseResult parse(InputStream inputStream) {
-
-        if(inputStream == null) return new ParseResult(1, "InputStream cannot be null");
-
-        Map<String, Object> parsedObjects = new HashMap<>();
-        try(BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))){
-
-            String line;
-            while((line = reader.readLine()) != null){
-                String trimmed = line.trim();
-                if(trimmed.isEmpty() || trimmed.startsWith(COMMENT_START)) continue;
-
-                int equalsIndex = trimmed.indexOf('=');
-                String key = trimmed.substring(0, equalsIndex);
-
+    private ParsedKey findMatchingKey(List<ParsedKey> keys, ParsedKey target) {
+        for (ParsedKey candidate : keys) {
+            if (candidate.equals(target)) {
+                return candidate;
             }
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
         }
         return null;
     }

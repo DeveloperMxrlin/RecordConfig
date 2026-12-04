@@ -1,16 +1,14 @@
 package mxrlin.config;
 
-import mxrlin.config.extractor.Extractor;
-import mxrlin.config.extractor.FieldSpec;
+import mxrlin.config.reflection.Extractor;
+import mxrlin.config.reflection.FieldSpec;
 import mxrlin.config.namemaps.NameMaps;
 import mxrlin.config.parser.ParseRegistry;
 import mxrlin.config.parser.ParseResult;
 import mxrlin.config.parser.ParsedKey;
 import mxrlin.config.parser.impl.AbstractParser;
 
-import javax.swing.text.html.parser.Parser;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
