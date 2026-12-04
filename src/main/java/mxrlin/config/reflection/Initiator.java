@@ -19,7 +19,7 @@ public class Initiator {
         this.config = recordConfig;
     }
 
-    private <T> T initiate(Class<T> clazz, List<FieldSpec> fieldSpecs, Map<ParsedKey, ParsedObject> parsedObjects){
+    public <T> T initiate(Class<T> clazz, List<FieldSpec> fieldSpecs, Map<ParsedKey, ParsedObject> parsedObjects){
         if(clazz.isRecord()) return instantiateRecord(clazz, fieldSpecs, parsedObjects);
         else return instantiateClass(clazz, fieldSpecs, parsedObjects);
     }

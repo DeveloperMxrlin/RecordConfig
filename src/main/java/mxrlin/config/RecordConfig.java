@@ -1,6 +1,7 @@
 package mxrlin.config;
 
 import mxrlin.config.annotations.FieldScope;
+import mxrlin.config.parser.ParsedObject;
 import mxrlin.config.reflection.Extractor;
 import mxrlin.config.reflection.FieldSpec;
 import mxrlin.config.namemaps.NameMaps;
@@ -8,20 +9,24 @@ import mxrlin.config.parser.ParseRegistry;
 import mxrlin.config.parser.ParseResult;
 import mxrlin.config.parser.ParsedKey;
 import mxrlin.config.parser.impl.AbstractParser;
+import mxrlin.config.reflection.Initiator;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class RecordConfig {
 
     private final NameMaps DEFAULT_FIELD_NAME_MAP = NameMaps.CAMELCASE;
     private final Extractor extractor = new Extractor();
     private final ParseRegistry parseRegistry = new ParseRegistry();
+    private final Initiator initiator;
 
     {
+        this.initiator = new Initiator(this);
         parseRegistry.init();
     }
 
@@ -36,7 +41,8 @@ public class RecordConfig {
             ParseResult parseResult = parser.parseQuick(Files.newInputStream(file.toPath()), keys);
             if(parseResult.isError()) return null;
 
-
+            Map<ParsedKey, ParsedObject> parsedObjects = parseResult.getParsedObjects();
+            return initiator.initiate(clazz, fieldSpecs, parsedObjects);
 
         } catch (IOException e) {
             throw new RuntimeException(e);
