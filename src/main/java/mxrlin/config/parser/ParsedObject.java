@@ -172,6 +172,38 @@ public class ParsedObject {
                 .toArray(String[]::new);
     }
 
+    public Object as(Class<?> type) {
+        if (type == null) throw new IllegalArgumentException("TargetType cannot be null");
+        if (value == null) return null;
+        if (type.isInstance(value)) return value;
+
+        if (type == boolean.class) return getBoolean();
+        if (type == byte.class) return getByte();
+        if (type == short.class) return getShort();
+        if (type == int.class) return getInt();
+        if (type == long.class) return getLong();
+        if (type == float.class) return getFloat();
+        if (type == double.class) return getDouble();
+        if (type == char.class) return getChar();
+
+        if (type == int[].class) return getIntArray();
+        if (type == long[].class) return getLongArray();
+        if (type == double[].class) return getDoubleArray();
+        if (type == float[].class) return getFloatArray();
+        if (type == boolean[].class) return getBooleanArray();
+        if (type == byte[].class) return getByteArray();
+        if (type == short[].class) return getShortArray();
+        if (type == char[].class) return getCharArray();
+        if (type == String[].class) return getStringArray();
+
+        return convert(getString(), type);
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T> T asTyped(Class<T> type) {
+        return (T) as(type);
+    }
+
     public static Object convert(String raw, Class<?> targetType) {
         if (raw == null || targetType == String.class || targetType == Object.class) {
             return raw;

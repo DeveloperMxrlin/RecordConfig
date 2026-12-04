@@ -1,4 +1,4 @@
-package mxrlin.config.extractor;
+package mxrlin.config.reflection;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;

@@ -1,5 +1,6 @@
 package mxrlin.config;
 
+import mxrlin.config.annotations.FieldScope;
 import mxrlin.config.reflection.Extractor;
 import mxrlin.config.reflection.FieldSpec;
 import mxrlin.config.namemaps.NameMaps;
@@ -16,6 +17,7 @@ import java.util.List;
 
 public class RecordConfig {
 
+    private final NameMaps DEFAULT_FIELD_NAME_MAP = NameMaps.CAMELCASE;
     private final Extractor extractor = new Extractor();
     private final ParseRegistry parseRegistry = new ParseRegistry();
 
@@ -45,7 +47,7 @@ public class RecordConfig {
     private List<ParsedKey> fieldsToKeys(List<FieldSpec> fieldSpecs){
         List<ParsedKey> key = new ArrayList<>();
         for (FieldSpec fieldSpec : fieldSpecs) {
-            key.add(new ParsedKey(NameMaps.CAMELCASE.getInstance().toList(fieldSpec.getName())));
+            key.add(new ParsedKey(fieldSpecToKey(fieldSpec), fieldSpec.getType()));
         }
         return key;
     }
@@ -60,6 +62,10 @@ public class RecordConfig {
         }
 
         return fileName.substring(lastDot + 1).toLowerCase();
+    }
+
+    public String[] fieldSpecToKey(FieldSpec spec){
+        return DEFAULT_FIELD_NAME_MAP.getInstance().toList(spec.getName());
     }
 
 }

@@ -1,15 +1,12 @@
-package mxrlin.config.extractor;
+package mxrlin.config.reflection;
 
 import mxrlin.config.annotations.validator.FieldScopeMask;
 
-import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.lang.reflect.Parameter;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Extracts needed values from a class or record
