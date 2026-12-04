@@ -6,15 +6,15 @@ import java.util.Date;
 
 public class ParsedObject {
 
-    private String key;
+    private ParsedKey key;
     private Object value;
 
-    public ParsedObject(String key, Object value){
+    public ParsedObject(ParsedKey key, Object value){
         this.key = key;
         this.value = value;
     }
 
-    public String getKey() {
+    public ParsedKey getKey() {
         return key;
     }
 

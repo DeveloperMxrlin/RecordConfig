@@ -7,9 +7,11 @@ import java.util.Optional;
 
 public class ParseResult {
 
+    // codes over 100 include exception
     private final int code;
-    private final Map<String, ParsedObject> parsedObjects;
+    private final Map<ParsedKey, ParsedObject> parsedObjects;
     private final String errorMessage;
+    private final Throwable exception;
 
     public ParseResult(List<ParsedObject> parsedObjects){
         this.code = 0;
@@ -18,12 +20,21 @@ public class ParseResult {
            this.parsedObjects.put(parsedObject.getKey(), parsedObject);
         }
         this.errorMessage = "";
+        this.exception = null;
     }
 
     public ParseResult(int code, String errorMessage){
         this.code = code;
         this.parsedObjects = null;
         this.errorMessage = errorMessage;
+        this.exception = null;
+    }
+
+    public ParseResult(int code, String errorMessage, Throwable exception){
+        this.code = code;
+        this.parsedObjects = null;
+        this.errorMessage = errorMessage;
+        this.exception = exception;
     }
 
     public boolean has(String key){
@@ -34,15 +45,19 @@ public class ParseResult {
         return parsedObjects.get(key);
     }
 
-    public Map<String, ParsedObject> getParsedObjects() {
+    public Map<ParsedKey, ParsedObject> getParsedObjects() {
         return Map.copyOf(parsedObjects);
     }
 
     public boolean isError(){
-        return code != 0 || parsedObjects == null;
+        return code != 0 || exception != null || parsedObjects == null;
     }
 
     public String getErrorMessage() {
         return errorMessage;
+    }
+
+    public Throwable getException() {
+        return exception;
     }
 }

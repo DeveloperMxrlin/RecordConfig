@@ -14,7 +14,8 @@ abstract class GenericCase extends DefaultTokenizer{
         }
         StringBuilder stringBuilder = new StringBuilder();
         for (String s : list) {
-            stringBuilder.append(s.toLowerCase()).append(String.valueOf(betweenWords));
+            if(!stringBuilder.isEmpty()) stringBuilder.append(betweenWords);
+            stringBuilder.append(s.toLowerCase());
         }
         return stringBuilder.toString();
     }

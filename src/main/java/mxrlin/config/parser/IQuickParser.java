@@ -8,6 +8,6 @@ import java.util.List;
  */
 public interface IQuickParser {
 
-    ParseResult parseQuick(InputStream stream, List<String> requiredKeys);
+    ParseResult parseQuick(InputStream stream, List<ParsedKey> requiredKeys);
 
 }
