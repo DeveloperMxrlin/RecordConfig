@@ -67,10 +67,7 @@ public class RecordConfig {
         if(handleResultErrors(parseResult)) return null;
 
         Map<ParsedKey, ParsedObject> parsedObjects = new HashMap<>(parseResult.getResult());
-        System.out.println("ParsedObjects: " + parsedObjects);
         if(parsedObjects.isEmpty()) return null;
-
-        System.out.println("Validating");
 
         for (FieldSpec fieldSpec : fieldSpecs) {
             ParsedKey key = new ParsedKey(fieldSpecToKey(fieldSpec));
@@ -87,37 +84,6 @@ public class RecordConfig {
             parsedObjects.replace(key, updated);
 
         }
-
-        /*
-        for (Map.Entry<ParsedKey, ParsedObject> entry : parsedObjects.entrySet()) {
-
-            if(!entry.getKey().hasMoreInformation()) continue; // nothing to validate
-            Annotation[] validators = entry.getKey().asPreParsedKey().getValidators();
-
-            Result<ParsedObject> validationResult = validationRegistry.validate(entry.getValue(), validators);
-            if(handleResultErrors(validationResult)) return null;
-
-            ParsedObject updated = validationResult.getResult();
-            parsedObjects.replace(entry.getKey(), updated);
-
-
-            ParsedObject updated = null;
-            try{
-                if(!entry.getKey().hasMoreInformation()) continue; // doesnt have any validator annotations
-                Annotation[] validators = entry.getKey().asPreParsedKey().getValidators();
-
-                updated = validationRegistry.validate(entry.getValue(), validators); // process result coming from validator TODO
-            }catch (ValidationException e){
-                System.err.println("Validation error: " + e.getMessage());
-            }
-            parsedObjects.replace(entry.getKey(), entry.getValue(), updated);
-
-
-        }
-
-         */
-
-        System.out.println("Initating");
 
         Result<T> instantiationResult = initiator.initiate(clazz, fieldSpecs, parsedObjects);
 

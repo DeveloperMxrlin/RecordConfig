@@ -8,13 +8,13 @@ public class RecordConfigTest {
     void loadRecord(){
 
         RecordConfig recordConfig = new RecordConfig();
-        TestRecord testRecord = recordConfig.parse(TestRecord.class, RecordConfigTest.class.getResource("/testrecord.properties"));
+        TestRecord testRecord = recordConfig.parse(TestRecord.class, RecordConfigTest.class.getResource("/testrecord.yml"));
 
         System.out.println("Parsing finished");
         System.out.println(testRecord.number() + "; " + testRecord.text());
 
         System.out.println(testRecord.active());
-
+        System.out.println(testRecord.multiplePathsDeep());
     }
 
 }

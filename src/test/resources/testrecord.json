@@ -1,0 +1,10 @@
+{
+  "text": "Das ist ein Test",
+  "number": "7",
+  "active": true,
+  "multiple": {
+    "paths": {
+      "deep": "Verschachtelung funktioniert"
+    }
+  }
+}

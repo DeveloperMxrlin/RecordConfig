@@ -1,0 +1,6 @@
+test: "YML Test funktioniert"
+number: 3
+active: true
+multiple:
+  paths:
+    deep: "Verschachtelung funktioniet ebnelfass"

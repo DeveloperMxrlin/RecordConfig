@@ -33,7 +33,6 @@ public class ValidationRegistry {
             Validator<?> validator = getValidator(annotation);
             if (validator == null) continue;
 
-            System.out.println("Validating " + current + "; " + validator.getClass());
             try{
                 current = invokeValidator(validator, current, annotation);
             }catch (ValidationException e){

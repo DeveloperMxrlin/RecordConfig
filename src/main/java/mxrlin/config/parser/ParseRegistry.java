@@ -1,6 +1,8 @@
 package mxrlin.config.parser;
 
 import mxrlin.config.parser.impl.AbstractParser;
+import mxrlin.config.parser.impl.YamlParser;
+import mxrlin.config.parser.impl.json.JsonParser;
 import mxrlin.config.parser.impl.PropertiesParser;
 
 import java.util.HashMap;
@@ -12,6 +14,8 @@ public class ParseRegistry {
 
     {
         this.parserRegistry.put("properties", new PropertiesParser());
+        this.parserRegistry.put("json", new JsonParser());
+        this.parserRegistry.put("yml", new YamlParser());
     }
 
     public AbstractParser getParser(String fileExt){
