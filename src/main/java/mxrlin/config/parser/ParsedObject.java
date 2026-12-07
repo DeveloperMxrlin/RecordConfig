@@ -25,6 +25,10 @@ public class ParsedObject {
         return value;
     }
 
+    public boolean isNumber(){
+        return value != null && value instanceof Number;
+    }
+
     public String getString(){
         return value == null ? null : String.valueOf(value);
     }
@@ -202,6 +206,13 @@ public class ParsedObject {
     @SuppressWarnings("unchecked")
     public <T> T asTyped(Class<T> type) {
         return (T) as(type);
+    }
+
+    @Override
+    public String toString() {
+        return "ParsedObject{" +
+                "value=" + value +
+                '}';
     }
 
     public static Object convert(String raw, Class<?> targetType) {

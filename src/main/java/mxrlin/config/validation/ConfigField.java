@@ -1,4 +1,4 @@
-package mxrlin.config.annotations;
+package mxrlin.config.validation;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -7,5 +7,5 @@ import java.lang.annotation.Target;
 
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.RECORD_COMPONENT,ElementType.FIELD})
-public @interface Required {
+public @interface ConfigField {
 }

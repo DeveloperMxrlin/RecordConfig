@@ -1,7 +1,7 @@
-package mxrlin.config.annotations.validator;
+package mxrlin.config.validation.validator;
 
-import mxrlin.config.annotations.ConfigField;
-import mxrlin.config.annotations.FieldScope;
+import mxrlin.config.validation.ConfigField;
+import mxrlin.config.validation.FieldScope;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;

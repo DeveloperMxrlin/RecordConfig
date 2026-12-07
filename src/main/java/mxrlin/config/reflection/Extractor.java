@@ -1,6 +1,6 @@
 package mxrlin.config.reflection;
 
-import mxrlin.config.annotations.validator.FieldScopeMask;
+import mxrlin.config.validation.validator.FieldScopeMask;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;

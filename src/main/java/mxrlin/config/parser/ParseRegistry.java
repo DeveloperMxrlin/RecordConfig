@@ -8,13 +8,9 @@ import java.util.Map;
 
 public class ParseRegistry {
 
-    private final Map<String, AbstractParser> parserRegistry;
+    private final Map<String, AbstractParser> parserRegistry = new HashMap<>();
 
-    public ParseRegistry(){
-        this.parserRegistry = new HashMap<>();
-    }
-
-    public void init(){
+    {
         this.parserRegistry.put("properties", new PropertiesParser());
     }
 

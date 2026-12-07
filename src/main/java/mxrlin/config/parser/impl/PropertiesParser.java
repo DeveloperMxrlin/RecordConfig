@@ -18,7 +18,7 @@ public class PropertiesParser extends AbstractParser {
     private final NameMaps DEFAULT_NAME_MAP = NameMaps.DOTCASE;
 
     @Override
-    public ParseResult parseReader(BufferedReader reader, List<ParsedKey> keys, NameMaps nameMap) {
+    public ParseResult parseReader(BufferedReader reader, List<PreParsedKey> keys, NameMaps nameMap) {
         if(reader == null) return new ParseResult(1, "Reader cannot be null");
         if(nameMap == null) nameMap = DEFAULT_NAME_MAP;
 
@@ -38,14 +38,14 @@ public class PropertiesParser extends AbstractParser {
                 ParsedKey key = new ParsedKey(nameMap.getInstance().toList(keyMapped));
 
                 if(filterByKeys){
-                    ParsedKey matched = findMatchingKey(keys, key);
+                    PreParsedKey matched = findMatchingKey(keys, key);
                     if(matched == null) continue;
                     key = matched;
                 }
                 String value = stripQuotes(trimmed.substring(equalIndex+1).trim());
 
-                if(key.hasTargetType()){
-                    parsedObjects.add(new ParsedObject(key, value, key.getTargetType()));
+                if(key.hasMoreInformation()){
+                    parsedObjects.add(new ParsedObject(key, value, key.asPreParsedKey().getTargetType()));
                 }else parsedObjects.add(new ParsedObject(key, value));
             }
 
@@ -55,8 +55,8 @@ public class PropertiesParser extends AbstractParser {
         }
     }
 
-    private ParsedKey findMatchingKey(List<ParsedKey> keys, ParsedKey target) {
-        for (ParsedKey candidate : keys) {
+    private PreParsedKey findMatchingKey(List<PreParsedKey> keys, ParsedKey target) {
+        for (PreParsedKey candidate : keys) {
             if (candidate.equals(target)) {
                 return candidate;
             }

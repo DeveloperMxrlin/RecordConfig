@@ -1,19 +1,18 @@
 package mxrlin.config;
 
-import mxrlin.config.annotations.FieldScope;
-import mxrlin.config.parser.ParsedObject;
+import mxrlin.config.parser.*;
 import mxrlin.config.reflection.Extractor;
 import mxrlin.config.reflection.FieldSpec;
 import mxrlin.config.namemaps.NameMaps;
-import mxrlin.config.parser.ParseRegistry;
-import mxrlin.config.parser.ParseResult;
-import mxrlin.config.parser.ParsedKey;
 import mxrlin.config.parser.impl.AbstractParser;
 import mxrlin.config.reflection.Initiator;
+import mxrlin.config.validation.validator.ValidationException;
+import mxrlin.config.validation.validator.ValidationRegistry;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.annotation.Annotation;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
@@ -27,11 +26,11 @@ public class RecordConfig {
     private final NameMaps DEFAULT_FIELD_NAME_MAP = NameMaps.CAMELCASE;
     private final Extractor extractor = new Extractor();
     private final ParseRegistry parseRegistry = new ParseRegistry();
+    private final ValidationRegistry validationRegistry = new ValidationRegistry();
     private final Initiator initiator;
 
     {
         this.initiator = new Initiator(this);
-        parseRegistry.init();
     }
 
     public <T> T parse(Class<T> clazz, File file){
@@ -58,19 +57,32 @@ public class RecordConfig {
 
     public <T> T parse(Class<T>  clazz, InputStream stream, AbstractParser parser){
         List<FieldSpec> fieldSpecs = extractor.extractFieldSpecs(clazz);
-        List<ParsedKey> keys = fieldsToKeys(fieldSpecs);
+        List<PreParsedKey> keys = fieldsToKeys(fieldSpecs);
 
-        ParseResult parseResult = parser.parseQuick(stream, keys);
+        ParseResult parseResult = parser.parse(stream, keys);
         if(parseResult.isError()) return null;
 
         Map<ParsedKey, ParsedObject> parsedObjects = parseResult.getParsedObjects();
+
+        for (Map.Entry<ParsedKey, ParsedObject> entry : parsedObjects.entrySet()) {
+            ParsedObject updated = null;
+            try{
+                if(!entry.getKey().hasMoreInformation()) continue; // doesnt have any validator annotations
+                Annotation[] validators = entry.getKey().asPreParsedKey().getValidators();
+                updated = validationRegistry.validate(entry.getValue(), validators);
+            }catch (ValidationException e){
+                System.err.println("Validation error: " + e.getMessage());
+            }
+            parsedObjects.replace(entry.getKey(), entry.getValue(), updated);
+        }
+
         return initiator.initiate(clazz, fieldSpecs, parsedObjects);
     }
 
-    private List<ParsedKey> fieldsToKeys(List<FieldSpec> fieldSpecs){
-        List<ParsedKey> key = new ArrayList<>();
+    private List<PreParsedKey> fieldsToKeys(List<FieldSpec> fieldSpecs){
+        List<PreParsedKey> key = new ArrayList<>();
         for (FieldSpec fieldSpec : fieldSpecs) {
-            key.add(new ParsedKey(fieldSpecToKey(fieldSpec), fieldSpec.getType()));
+            key.add(new PreParsedKey(fieldSpecToKey(fieldSpec), fieldSpec.getType(), fieldSpec.getAnnotations().toArray(new Annotation[0])));
         }
         return key;
     }
@@ -91,4 +103,7 @@ public class RecordConfig {
         return DEFAULT_FIELD_NAME_MAP.getInstance().toList(spec.getName());
     }
 
+    public ParseRegistry getParseRegistry() {
+        return parseRegistry;
+    }
 }

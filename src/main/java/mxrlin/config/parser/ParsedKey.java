@@ -7,15 +7,9 @@ import java.util.Arrays;
 public class ParsedKey {
 
     private final String[] key;
-    private Class<?> targetType;
 
     public ParsedKey(String[] key){
         this.key = key;
-    }
-
-    public ParsedKey(String[] key, Class<?> targetType){
-        this.key = key;
-        this.targetType = targetType;
     }
 
     public String transform(NameMaps nameMaps){
@@ -26,12 +20,12 @@ public class ParsedKey {
         return key;
     }
 
-    public Class<?> getTargetType() {
-        return targetType;
+    public boolean hasMoreInformation(){
+        return this instanceof PreParsedKey;
     }
 
-    public boolean hasTargetType(){
-        return targetType != null;
+    public PreParsedKey asPreParsedKey(){
+        return (PreParsedKey) this;
     }
 
     @Override

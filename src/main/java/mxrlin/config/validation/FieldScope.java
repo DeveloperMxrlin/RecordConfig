@@ -1,4 +1,4 @@
-package mxrlin.config.annotations;
+package mxrlin.config.validation;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
