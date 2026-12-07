@@ -8,7 +8,9 @@ import mxrlin.config.reflection.FieldSpec;
 import mxrlin.config.namemaps.NameMaps;
 import mxrlin.config.parser.impl.AbstractParser;
 import mxrlin.config.reflection.Initiator;
-import mxrlin.config.validation.validator.ValidationException;
+import mxrlin.config.tree.ConfigNode;
+import mxrlin.config.tree.ObjectNode;
+import mxrlin.config.tree.ValueNode;
 import mxrlin.config.validation.validator.ValidationRegistry;
 
 import java.io.File;
@@ -61,19 +63,24 @@ public class RecordConfig {
 
     public <T> T parse(Class<T> clazz, InputStream stream, AbstractParser parser){
         List<FieldSpec> fieldSpecs = extractor.extractFieldSpecs(clazz);
-        List<PreParsedKey> keys = fieldsToKeys(fieldSpecs);
+        List<KeyProperties> keys = fieldsToKeys(fieldSpecs);
 
-        ParseResult parseResult = parser.parse(stream, keys);
+        Result<ObjectNode> parseResult = parser.parse(stream, keys);
         if(handleResultErrors(parseResult)) return null;
 
-        Map<ParsedKey, ParsedObject> parsedObjects = new HashMap<>(parseResult.getResult());
-        if(parsedObjects.isEmpty()) return null;
+        ObjectNode root = parseResult.getResult();
+        if(root == null) return null;
+
+        Map<ParsedKey, ParsedObject> flatMapOfFields = new HashMap<>(); // TODO implement tree structure here instead of flatmapping ?
 
         for (FieldSpec fieldSpec : fieldSpecs) {
-            ParsedKey key = new ParsedKey(fieldSpecToKey(fieldSpec));
+            ParsedKey key = new KeyProperties(fieldSpecToKey(fieldSpec), fieldSpec.getType(), fieldSpec.getAnnotations().toArray(new Annotation[0]));
 
-            ParsedObject object = parsedObjects.get(key);
-            if(object == null) object = new ParsedObject(key, null);
+            ConfigNode objectNode = root.find(key);
+            ParsedObject object;
+
+            if(objectNode instanceof ValueNode valueNode) object = valueNode.getParsedObject();
+            else object = new ParsedObject(key, null);
 
             Annotation[] validators = fieldSpec.getAnnotations().toArray(new Annotation[0]);
 
@@ -81,11 +88,11 @@ public class RecordConfig {
             if(handleResultErrors(validationResult)) return null;
 
             ParsedObject updated = validationResult.getResult();
-            parsedObjects.replace(key, updated);
+            flatMapOfFields.put(key, updated);
 
         }
 
-        Result<T> instantiationResult = initiator.initiate(clazz, fieldSpecs, parsedObjects);
+        Result<T> instantiationResult = initiator.initiate(clazz, fieldSpecs, flatMapOfFields);
 
         if(handleResultErrors(instantiationResult)) return null;
         return instantiationResult.getResult();
@@ -95,10 +102,10 @@ public class RecordConfig {
         return result.hadErrors() && handler != null && !handler.handleErrors(result.getErrors());
     }
 
-    private List<PreParsedKey> fieldsToKeys(List<FieldSpec> fieldSpecs){
-        List<PreParsedKey> key = new ArrayList<>();
+    private List<KeyProperties> fieldsToKeys(List<FieldSpec> fieldSpecs){
+        List<KeyProperties> key = new ArrayList<>();
         for (FieldSpec fieldSpec : fieldSpecs) {
-            key.add(new PreParsedKey(fieldSpecToKey(fieldSpec), fieldSpec.getType(), fieldSpec.getAnnotations().toArray(new Annotation[0])));
+            key.add(new KeyProperties(fieldSpecToKey(fieldSpec), fieldSpec.getType(), fieldSpec.getAnnotations().toArray(new Annotation[0])));
         }
         return key;
     }

@@ -2,22 +2,17 @@ package mxrlin.config.parser;
 
 import mxrlin.config.error.Error;
 import mxrlin.config.error.Result;
+import mxrlin.config.tree.ConfigNode;
 
 import java.util.*;
 
-public class ParseResult extends Result<Map<ParsedKey, ParsedObject>> {
+public class ParseResult extends Result<ConfigNode> {
 
-    public ParseResult(){
-        super(new HashMap<>());
+    public ParseResult(ConfigNode result) {
+        super(result);
     }
 
-    public ParseResult(Error error){
+    public ParseResult(Error error) {
         super(error);
-        this.result = new HashMap<>();
-    }
-
-    public ParseResult addObject(ParsedKey key, ParsedObject object){
-        this.result.put(key, object);
-        return this;
     }
 }

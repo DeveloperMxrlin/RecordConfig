@@ -89,8 +89,8 @@ public class Initiator {
             result.setResult(canonicalConstructor.newInstance(args));
         } catch (ReflectiveOperationException e) {
             result.addError(new Error(150, "Cannot instantiate record class " + clazz.getName(), e));
-        }catch (NullPointerException e){
-            result.addError(new Error(151, "NullPointerException while instantiating record class " + clazz.getName(), e));
+        }catch (Exception e){
+            result.addError(new Error(151, e.getClass().getName() + " while instantiating record class " + clazz.getName(), e));
         }
 
         return result;

@@ -1,0 +1,321 @@
+package mxrlin.config.parser.impl.yaml;
+
+import mxrlin.config.error.ChangeableResult;
+import mxrlin.config.error.ConvertionException;
+import mxrlin.config.error.Error;
+import mxrlin.config.namemaps.NameMaps;
+import mxrlin.config.parser.KeyProperties;
+import mxrlin.config.parser.ParsedKey;
+import mxrlin.config.parser.ParsedObject;
+import mxrlin.config.tree.ArrayNode;
+import mxrlin.config.tree.ConfigNode;
+import mxrlin.config.tree.ObjectNode;
+import mxrlin.config.tree.ValueNode;
+
+import java.util.List;
+
+class YamlLineParser {
+    private final List<String> lines;
+    private final NameMaps nameMap;
+    private final List<KeyProperties> keyProperties;
+    private final ChangeableResult<ObjectNode> result;
+    private int index = 0;
+
+    YamlLineParser(
+            List<String> lines,
+            NameMaps nameMap,
+            List<KeyProperties> keyProperties,
+            ChangeableResult<ObjectNode> result
+    ) {
+        this.lines = lines;
+        this.nameMap = nameMap;
+        this.keyProperties = keyProperties;
+        this.result = result;
+    }
+
+    ConfigNode parseRoot() {
+        skipEmptyAndComments();
+        if (index >= lines.size()) {
+            return null;
+        }
+        int baseIndent = countIndent(lines.get(index));
+        return parseBlock(baseIndent, null, null);
+    }
+
+    private ConfigNode parseBlock(int expectedIndent, ConfigNode parent, String segment) {
+        skipEmptyAndComments();
+        if (index >= lines.size()) {
+            return null;
+        }
+
+        String current = lines.get(index);
+        int indent = countIndent(current);
+        if (indent < expectedIndent) {
+            return null;
+        }
+
+        String content = stripCommentOutsideQuotes(current.substring(indent)).trim();
+        if (isSequenceItem(content)) {
+            return parseSequence(indent, parent, segment);
+        }
+        return parseMapping(indent, parent, segment);
+    }
+
+    private ObjectNode parseMapping(int mappingIndent, ConfigNode parent, String segment) {
+        ObjectNode mapNode = new ObjectNode(parent, segment);
+
+        while (index < lines.size()) {
+            skipEmptyAndComments();
+            if (index >= lines.size()) {
+                break;
+            }
+
+            String line = lines.get(index);
+            int indent = countIndent(line);
+            if (indent < mappingIndent) {
+                break;
+            }
+            if (indent > mappingIndent) {
+                throw new YamlSyntaxException("Unexpected indentation on line " + (index + 1));
+            }
+
+            String content = stripCommentOutsideQuotes(line.substring(indent)).trim();
+            if (isSequenceItem(content)) {
+                break;
+            }
+
+            int colonIdx = findUnquotedColon(content);
+            if (colonIdx <= 0) {
+                throw new YamlSyntaxException("Expected 'key: value' on line " + (index + 1) + ": " + content);
+            }
+
+            String rawKey = unquote(content.substring(0, colonIdx).trim());
+            String rest = content.substring(colonIdx + 1).trim();
+            index++;
+
+            if (!rest.isEmpty()) {
+                Object scalar = parseScalar(rest);
+                ValueNode leaf = createValueNode(mapNode, rawKey, scalar);
+                mapNode.put(rawKey, leaf);
+            } else {
+                skipEmptyAndComments();
+                if (index < lines.size() && countIndent(lines.get(index)) > mappingIndent) {
+                    int childIndent = countIndent(lines.get(index));
+                    ConfigNode child = parseBlock(childIndent, mapNode, rawKey);
+                    if (child != null) {
+                        mapNode.put(rawKey, child);
+                    } else {
+                        mapNode.put(rawKey, new ValueNode(mapNode, rawKey, null));
+                    }
+                } else {
+                    mapNode.put(rawKey, new ValueNode(mapNode, rawKey, null));
+                }
+            }
+        }
+
+        return mapNode;
+    }
+
+    private ArrayNode parseSequence(int seqIndent, ConfigNode parent, String segment) {
+        ArrayNode arrayNode = new ArrayNode(parent, segment);
+        int itemIndex = 0;
+
+        while (index < lines.size()) {
+            skipEmptyAndComments();
+            if (index >= lines.size()) {
+                break;
+            }
+
+            String line = lines.get(index);
+            int indent = countIndent(line);
+            if (indent < seqIndent) {
+                break;
+            }
+            if (indent != seqIndent) {
+                throw new YamlSyntaxException("Invalid sequence indentation on line " + (index + 1));
+            }
+
+            String content = stripCommentOutsideQuotes(line.substring(indent)).trim();
+            if (!isSequenceItem(content)) {
+                break;
+            }
+
+            String afterDash = content.substring(1).trim();
+            String itemSegment = String.valueOf(itemIndex++);
+            index++;
+
+            if (!afterDash.isEmpty()) {
+                Object scalar = parseScalar(afterDash);
+                ValueNode itemNode = createValueNode(arrayNode, itemSegment, scalar);
+                arrayNode.add(itemNode);
+            } else {
+                skipEmptyAndComments();
+                if (index < lines.size() && countIndent(lines.get(index)) > seqIndent) {
+                    int childIndent = countIndent(lines.get(index));
+                    ConfigNode child = parseBlock(childIndent, arrayNode, itemSegment);
+                    if (child != null) {
+                        arrayNode.add(child);
+                    } else {
+                        arrayNode.add(new ValueNode(arrayNode, itemSegment, null));
+                    }
+                } else {
+                    arrayNode.add(new ValueNode(arrayNode, itemSegment, null));
+                }
+            }
+        }
+
+        return arrayNode;
+    }
+
+    private ValueNode createValueNode(ConfigNode parent, String segment, Object rawValue) {
+        ValueNode leaf = new ValueNode(parent, segment, rawValue);
+
+        if (keyProperties != null && !keyProperties.isEmpty()) {
+            ParsedKey leafKey = leaf.toParsedKey(nameMap);
+            KeyProperties matched = findKeyProperties(keyProperties, leafKey);
+            if (matched != null && matched.getTargetType() != null) {
+                Class<?> targetType = matched.getTargetType();
+                try {
+                    Object converted = convertScalar(rawValue, targetType);
+                    return new ValueNode(parent, segment, converted);
+                } catch (ConvertionException e) {
+                    result.addError(new Error(
+                            103,
+                            "Couldn't convert '" + rawValue + "' to " + targetType
+                    ));
+                }
+            }
+        }
+
+        return leaf;
+    }
+
+    private Object convertScalar(Object rawValue, Class<?> targetType) {
+        if (targetType == null || targetType == Object.class) {
+            return rawValue;
+        }
+        if (rawValue == null) {
+            return ParsedObject.defaultValueFor(targetType);
+        }
+        if (targetType.isInstance(rawValue)) {
+            return rawValue;
+        }
+        return ParsedObject.convert(String.valueOf(rawValue), targetType);
+    }
+
+    private KeyProperties findKeyProperties(List<KeyProperties> list, ParsedKey targetKey) {
+        for (KeyProperties entry : list) {
+            if (entry != null && targetKey.equals(entry.getKey())) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    private Object parseScalar(String raw) {
+        if ((raw.startsWith("\"") && raw.endsWith("\"") && raw.length() >= 2)
+                || (raw.startsWith("'") && raw.endsWith("'") && raw.length() >= 2)) {
+            return unquote(raw);
+        }
+
+        if ("null".equalsIgnoreCase(raw) || "~".equals(raw)) {
+            return null;
+        }
+        if ("true".equalsIgnoreCase(raw)) {
+            return Boolean.TRUE;
+        }
+        if ("false".equalsIgnoreCase(raw)) {
+            return Boolean.FALSE;
+        }
+
+        try {
+            if (raw.contains(".") || raw.toLowerCase().contains("e")) {
+                return Double.parseDouble(raw);
+            }
+            long longVal = Long.parseLong(raw);
+            if (longVal >= Integer.MIN_VALUE && longVal <= Integer.MAX_VALUE) {
+                return (int) longVal;
+            }
+            return longVal;
+        } catch (NumberFormatException ignored) {
+            return raw;
+        }
+    }
+
+    private void skipEmptyAndComments() {
+        while (index < lines.size()) {
+            String trimmed = lines.get(index).trim();
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                index++;
+            } else {
+                break;
+            }
+        }
+    }
+
+    private int countIndent(String line) {
+        int count = 0;
+        while (count < line.length() && line.charAt(count) == ' ') {
+            count++;
+        }
+        return count;
+    }
+
+    private boolean isSequenceItem(String trimmedContent) {
+        return trimmedContent.equals("-") || trimmedContent.startsWith("- ");
+    }
+
+    private int findUnquotedColon(String text) {
+        boolean inSingle = false;
+        boolean inDouble = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\'' && !inDouble) {
+                inSingle = !inSingle;
+            } else if (c == '"' && !inSingle) {
+                inDouble = !inDouble;
+            } else if (c == ':' && !inSingle && !inDouble) {
+                if (i + 1 == text.length() || Character.isWhitespace(text.charAt(i + 1))) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private String stripCommentOutsideQuotes(String text) {
+        boolean inSingle = false;
+        boolean inDouble = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\'' && !inDouble) {
+                inSingle = !inSingle;
+            } else if (c == '"' && !inSingle) {
+                inDouble = !inDouble;
+            } else if (c == '#' && !inSingle && !inDouble) {
+                if (i == 0 || Character.isWhitespace(text.charAt(i - 1))) {
+                    return text.substring(0, i);
+                }
+            }
+        }
+        return text;
+    }
+
+    private String unquote(String text) {
+        if (text.length() >= 2) {
+            char first = text.charAt(0);
+            char last = text.charAt(text.length() - 1);
+            if (first == '"' && last == '"') {
+                return text.substring(1, text.length() - 1)
+                        .replace("\\\"", "\"")
+                        .replace("\\\\", "\\")
+                        .replace("\\n", "\n")
+                        .replace("\\t", "\t");
+            }
+            if (first == '\'' && last == '\'') {
+                return text.substring(1, text.length() - 1).replace("''", "'");
+            }
+        }
+        return text;
+    }
+}

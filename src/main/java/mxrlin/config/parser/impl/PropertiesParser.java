@@ -1,9 +1,14 @@
 package mxrlin.config.parser.impl;
 
+import mxrlin.config.error.ChangeableResult;
 import mxrlin.config.error.ConvertionException;
 import mxrlin.config.error.Error;
+import mxrlin.config.error.Result;
 import mxrlin.config.namemaps.NameMaps;
 import mxrlin.config.parser.*;
+import mxrlin.config.tree.ConfigNode;
+import mxrlin.config.tree.ObjectNode;
+import mxrlin.config.tree.ValueNode;
 
 import java.io.*;
 import java.util.List;
@@ -17,71 +22,63 @@ public class PropertiesParser extends AbstractParser {
     private final NameMaps DEFAULT_NAME_MAP = NameMaps.DOTCASE;
 
     @Override
-    public ParseResult parseReader(BufferedReader reader, List<PreParsedKey> keys, NameMaps nameMap) {
-        ParseResult parseResult = new ParseResult();
-
-        if(reader == null) {
-            parseResult.addError(new Error(1, "Reader cannot be null"));
-            return parseResult;
+    public Result<ObjectNode> parseReader(BufferedReader reader, List<KeyProperties> keyProperties, NameMaps nameMap) {
+        if (reader == null) {
+            return new Result<>(new Error(1, "Reader cannot be null"));
         }
-        if(nameMap == null) nameMap = DEFAULT_NAME_MAP;
 
-        boolean filterByKeys = keys != null && !keys.isEmpty();
-        int toParse = filterByKeys ? keys.size() : -1;
+        ChangeableResult<ObjectNode> result = new ChangeableResult<>();
+        NameMaps effectiveMap = nameMap != null ? nameMap : DEFAULT_NAME_MAP;
+        ObjectNode root = new ObjectNode();
         String line;
 
-        try{
-            while((line = reader.readLine()) != null && (toParse < 0 || parseResult.getResult().size() < toParse)){
-
+        try {
+            while ((line = reader.readLine()) != null) {
                 String trimmed = line.trim();
-                if(trimmed.isEmpty() || trimmed.startsWith(COMMENT_START)) continue;
+                if (trimmed.isEmpty() || trimmed.startsWith(COMMENT_START)) continue;
 
                 int equalIndex = trimmed.indexOf('=');
-                if(equalIndex <= 0) continue;
-                String keyMapped = trimmed.substring(0, equalIndex).trim();
-                ParsedKey key = new ParsedKey(nameMap.getInstance().toList(keyMapped));
+                if (equalIndex <= 0) continue;
 
-                if(filterByKeys){
-                    PreParsedKey matched = findMatchingKey(keys, key);
-                    if(matched == null) continue;
-                    key = matched;
-                }
-                String value = stripQuotes(trimmed.substring(equalIndex+1).trim());
+                String rawKey = trimmed.substring(0, equalIndex).trim();
+                String[] segments = effectiveMap.getInstance().toList(rawKey);
+                String value = stripQuotes(trimmed.substring(equalIndex + 1).trim());
 
-                try{
-                    if(key.hasMoreInformation()){
-                        parseResult.addObject(key, new ParsedObject(key, value, key.asPreParsedKey().getTargetType()));
-                    }else parseResult.addObject(key, new ParsedObject(key, value));
-                }catch (ConvertionException e){
-                    parseResult.addError(new Error(103, "An error occured while converting value '" + value + "'", e));
-                    parseResult.addObject(key, new ParsedObject(key, null));
+                String leafName = segments.length > 0 ? segments[segments.length - 1] : rawKey;
+                ValueNode leaf = new ValueNode(null, leafName, value);
+
+                attachNode(root, segments, leaf);
+
+                if(keyProperties != null && !keyProperties.isEmpty()){
+                    ParsedKey leafKey = leaf.toParsedKey();
+                    KeyProperties matched = findKeyProperties(keyProperties, leafKey);
+                    if(matched != null && matched.getTargetType() != null){
+                        try{
+                            Class<?> targetType = matched.getTargetType();
+                            Object convert = ParsedObject.convert(value, targetType);
+                            leaf = new ValueNode(leaf.getParent(), leafName, convert);
+                            attachNode(root, segments, leaf);
+                        }catch (ConvertionException e){
+                            result.addError(new Error(103, "Couldn't convert '" + value + "' to " + matched.getTargetType()));
+                        }
+                    }
                 }
+
             }
 
-            return parseResult;
-        }catch (IOException e){
-            parseResult.addError(new Error(102, "An error occured while reading a line from BufferedReader", e));
-            return parseResult;
+            result.setResult(root);
+        } catch (IOException e) {
+            result.addError(new Error(102, "An error occured while reading a line from BufferedReader", e));
         }
+        return result;
     }
 
-    private PreParsedKey findMatchingKey(List<PreParsedKey> keys, ParsedKey target) {
-        for (PreParsedKey candidate : keys) {
-            if (candidate.equals(target)) {
-                return candidate;
+    private KeyProperties findKeyProperties(List<KeyProperties> list, ParsedKey targetKey) {
+        for (KeyProperties entry : list) {
+            if (entry != null && targetKey.equals(entry.getKey())) {
+                return entry;
             }
         }
         return null;
-    }
-
-    private String stripQuotes(String raw) {
-        if (raw.length() >= 2) {
-            char first = raw.charAt(0);
-            char last = raw.charAt(raw.length() - 1);
-            if ((first == '"' && last == '"') || (first == '\'' && last == '\'')) {
-                return raw.substring(1, raw.length() - 1);
-            }
-        }
-        return raw;
     }
 }

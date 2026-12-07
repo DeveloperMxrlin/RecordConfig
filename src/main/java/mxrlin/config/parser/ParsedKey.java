@@ -21,11 +21,11 @@ public class ParsedKey {
     }
 
     public boolean hasMoreInformation(){
-        return this instanceof PreParsedKey;
+        return this instanceof KeyProperties;
     }
 
-    public PreParsedKey asPreParsedKey(){
-        return (PreParsedKey) this;
+    public KeyProperties asPreParsedKey(){
+        return (KeyProperties) this;
     }
 
     @Override

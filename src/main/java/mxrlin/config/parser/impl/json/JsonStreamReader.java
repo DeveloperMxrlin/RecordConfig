@@ -1,63 +1,96 @@
 package mxrlin.config.parser.impl.json;
 
+import mxrlin.config.error.ChangeableResult;
+import mxrlin.config.error.ConvertionException;
+import mxrlin.config.error.Error;
+import mxrlin.config.namemaps.NameMaps;
+import mxrlin.config.parser.KeyProperties;
+import mxrlin.config.parser.ParsedKey;
+import mxrlin.config.parser.ParsedObject;
+import mxrlin.config.tree.ArrayNode;
+import mxrlin.config.tree.ConfigNode;
+import mxrlin.config.tree.ObjectNode;
+import mxrlin.config.tree.ValueNode;
+
 import java.io.IOException;
 import java.io.Reader;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
-public class JsonStreamReader {
+class JsonStreamReader {
     private final Reader reader;
+    private final NameMaps nameMap;
+    private final List<KeyProperties> keyProperties;
+    private final ChangeableResult<ObjectNode> result;
+
     private int currentChar;
     private int line = 1;
     private int column = 0;
 
-    JsonStreamReader(Reader reader) throws IOException {
+    JsonStreamReader(
+            Reader reader,
+            NameMaps nameMap,
+            List<KeyProperties> keyProperties,
+            ChangeableResult<ObjectNode> result
+    ) throws IOException {
         this.reader = reader;
+        this.nameMap = nameMap;
+        this.keyProperties = keyProperties;
+        this.result = result;
         advance();
     }
 
-    Object parseDocument() throws IOException {
+    ObjectNode parseRootObject() throws IOException {
         skipWhitespace();
-        Object value = parseValue();
+        if (currentChar != '{') {
+            throw syntaxError("Root JSON element must be an object");
+        }
+        ObjectNode root = parseObject(null, null);
         skipWhitespace();
         if (currentChar != -1) {
             throw syntaxError("Unexpected trailing character '" + (char) currentChar + "'");
         }
-        return value;
+        return root;
     }
 
-    private Object parseValue() throws IOException {
+    private ConfigNode parseValue(ConfigNode parent, String segment) throws IOException {
         skipWhitespace();
         if (currentChar == -1) {
             throw syntaxError("Unexpected end of JSON input");
         }
 
         return switch (currentChar) {
-            case '{' -> parseObject();
-            case '[' -> parseArray();
-            case '"' -> parseString();
-            case 't' -> parseLiteral("true", Boolean.TRUE);
-            case 'f' -> parseLiteral("false", Boolean.FALSE);
-            case 'n' -> parseLiteral("null", null);
+            case '{' -> parseObject(parent, segment);
+            case '[' -> parseArray(parent, segment);
+            case '"' -> createValueNode(parent, segment, parseString());
+            case 't' -> {
+                parseLiteral("true");
+                yield createValueNode(parent, segment, Boolean.TRUE);
+            }
+            case 'f' -> {
+                parseLiteral("false");
+                yield createValueNode(parent, segment, Boolean.FALSE);
+            }
+            case 'n' -> {
+                parseLiteral("null");
+                yield createValueNode(parent, segment, null);
+            }
             default -> {
                 if (currentChar == '-' || Character.isDigit(currentChar)) {
-                    yield parseNumber();
+                    yield createValueNode(parent, segment, parseNumber());
                 }
                 throw syntaxError("Unexpected character '" + (char) currentChar + "'");
             }
         };
     }
 
-    private Map<String, Object> parseObject() throws IOException {
+    private ObjectNode parseObject(ConfigNode parent, String segment) throws IOException {
         expect('{');
-        Map<String, Object> map = new LinkedHashMap<>();
+        ObjectNode objectNode = new ObjectNode(parent, segment);
         skipWhitespace();
 
         if (currentChar == '}') {
             advance();
-            return map;
+            return objectNode;
         }
 
         while (true) {
@@ -68,8 +101,8 @@ public class JsonStreamReader {
             String key = parseString();
             skipWhitespace();
             expect(':');
-            Object value = parseValue();
-            map.put(key, value);
+            ConfigNode child = parseValue(objectNode, key);
+            objectNode.put(key, child);
 
             skipWhitespace();
             if (currentChar == ',') {
@@ -81,21 +114,25 @@ public class JsonStreamReader {
                 throw syntaxError("Expected ',' or '}' in object");
             }
         }
-        return map;
+        return objectNode;
     }
 
-    private List<Object> parseArray() throws IOException {
+    private ArrayNode parseArray(ConfigNode parent, String segment) throws IOException {
         expect('[');
-        List<Object> list = new ArrayList<>();
+        ArrayNode arrayNode = new ArrayNode(parent, segment);
         skipWhitespace();
 
         if (currentChar == ']') {
             advance();
-            return list;
+            return arrayNode;
         }
 
+        int index = 0;
         while (true) {
-            list.add(parseValue());
+            String itemSegment = String.valueOf(index++);
+            ConfigNode itemNode = parseValue(arrayNode, itemSegment);
+            arrayNode.add(itemNode);
+
             skipWhitespace();
             if (currentChar == ',') {
                 advance();
@@ -106,7 +143,52 @@ public class JsonStreamReader {
                 throw syntaxError("Expected ',' or ']' in array");
             }
         }
-        return list;
+        return arrayNode;
+    }
+
+    private ValueNode createValueNode(ConfigNode parent, String segment, Object rawValue) {
+        ValueNode leaf = new ValueNode(parent, segment, rawValue);
+
+        if (keyProperties != null && !keyProperties.isEmpty()) {
+            ParsedKey leafKey = leaf.toParsedKey(nameMap);
+            KeyProperties matched = findKeyProperties(keyProperties, leafKey);
+            if (matched != null && matched.getTargetType() != null) {
+                Class<?> targetType = matched.getTargetType();
+                try {
+                    Object converted = convertScalar(rawValue, targetType);
+                    return new ValueNode(parent, segment, converted);
+                } catch (ConvertionException e) {
+                    result.addError(new Error(
+                            103,
+                            "Couldn't convert '" + rawValue + "' to " + targetType
+                    ));
+                }
+            }
+        }
+
+        return leaf;
+    }
+
+    private Object convertScalar(Object rawValue, Class<?> targetType) {
+        if (targetType == null || targetType == Object.class) {
+            return rawValue;
+        }
+        if (rawValue == null) {
+            return ParsedObject.defaultValueFor(targetType);
+        }
+        if (targetType.isInstance(rawValue)) {
+            return rawValue;
+        }
+        return ParsedObject.convert(String.valueOf(rawValue), targetType);
+    }
+
+    private KeyProperties findKeyProperties(List<KeyProperties> list, ParsedKey targetKey) {
+        for (KeyProperties entry : list) {
+            if (entry != null && targetKey.equals(entry.getKey())) {
+                return entry;
+            }
+        }
+        return null;
     }
 
     private String parseString() throws IOException {
@@ -231,14 +313,13 @@ public class JsonStreamReader {
         }
     }
 
-    private Object parseLiteral(String literal, Object value) throws IOException {
+    private void parseLiteral(String literal) throws IOException {
         for (int i = 0; i < literal.length(); i++) {
             if (currentChar != literal.charAt(i)) {
                 throw syntaxError("Expected '" + literal + "'");
             }
             advance();
         }
-        return value;
     }
 
     private void skipWhitespace() throws IOException {

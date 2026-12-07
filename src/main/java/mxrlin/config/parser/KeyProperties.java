@@ -2,12 +2,12 @@ package mxrlin.config.parser;
 
 import java.lang.annotation.Annotation;
 
-public class PreParsedKey extends ParsedKey {
+public class KeyProperties extends ParsedKey {
 
     private Class<?> targetType;
     private Annotation[] validators;
 
-    public PreParsedKey(String[] key, Class<?> targetType, Annotation[] validators) {
+    public KeyProperties(String[] key, Class<?> targetType, Annotation[] validators) {
         super(key);
         this.targetType = targetType;
         this.validators = validators;
