@@ -13,7 +13,11 @@ import mxrlin.config.reflection.Initiator;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URISyntaxException;
+import java.net.URL;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -31,23 +35,36 @@ public class RecordConfig {
     }
 
     public <T> T parse(Class<T> clazz, File file){
-        List<FieldSpec> fieldSpecs = extractor.extractFieldSpecs(clazz);
-        String fileExtension = getFileExtension(file.getName());
-        AbstractParser parser = parseRegistry.getParser(fileExtension);
+        return parse(clazz, file.toPath());
+    }
 
-        List<ParsedKey> keys = fieldsToKeys(fieldSpecs);
-
+    public <T> T parse(Class<T> clazz, URL url){
         try {
-            ParseResult parseResult = parser.parseQuick(Files.newInputStream(file.toPath()), keys);
-            if(parseResult.isError()) return null;
+            return parse(clazz, Path.of(url.toURI()));
+        } catch (URISyntaxException e) {
+            throw new RuntimeException(e);
+        }
+    }
 
-            Map<ParsedKey, ParsedObject> parsedObjects = parseResult.getParsedObjects();
-            return initiator.initiate(clazz, fieldSpecs, parsedObjects);
-
+    public <T> T parse(Class<T> clazz, Path path){
+        String fileExt = getFileExtension(path.getFileName().toString());
+        AbstractParser parser = parseRegistry.getParser(fileExt);
+        try {
+            return parse(clazz, Files.newInputStream(path), parser);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
 
+    public <T> T parse(Class<T>  clazz, InputStream stream, AbstractParser parser){
+        List<FieldSpec> fieldSpecs = extractor.extractFieldSpecs(clazz);
+        List<ParsedKey> keys = fieldsToKeys(fieldSpecs);
+
+        ParseResult parseResult = parser.parseQuick(stream, keys);
+        if(parseResult.isError()) return null;
+
+        Map<ParsedKey, ParsedObject> parsedObjects = parseResult.getParsedObjects();
+        return initiator.initiate(clazz, fieldSpecs, parsedObjects);
     }
 
     private List<ParsedKey> fieldsToKeys(List<FieldSpec> fieldSpecs){
