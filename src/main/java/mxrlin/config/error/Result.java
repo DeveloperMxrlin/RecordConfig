@@ -7,6 +7,10 @@ import java.util.List;
 
 public class Result<T> {
 
+    public static <T> Result<T> of(int code, String message){
+        return new Result<>(new Error(code, message));
+    }
+
     protected T result;
     protected final List<Error> errors;
 

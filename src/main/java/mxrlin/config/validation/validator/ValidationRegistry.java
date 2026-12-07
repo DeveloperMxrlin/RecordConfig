@@ -36,7 +36,9 @@ public class ValidationRegistry {
             try{
                 current = invokeValidator(validator, current, annotation);
             }catch (ValidationException e){
-                result.addError(new Error(110, "Validation error", e));
+                for (Error error : e.getResult().getErrors()) {
+                    result.addError(error);
+                }
             }
         }
         result.setResult(current);
@@ -50,9 +52,10 @@ public class ValidationRegistry {
 
     @SuppressWarnings("unchecked")
     private <A extends Annotation> ParsedObject invokeValidator(Validator<A> validator, ParsedObject current, Annotation annotation) throws ValidationException {
-        ParsedObject updated = validator.validate(current, (A) annotation);
-        if(updated == null) throw new ValidationException(current.toString() + " failed at Validator " + validator.getClass());
-        return updated;
+        Result<ParsedObject> result = validator.validate(current, (A) annotation);
+        if(result.hadErrors()) throw new ValidationException(result);
+
+        return result.getResult();
     }
 
 }

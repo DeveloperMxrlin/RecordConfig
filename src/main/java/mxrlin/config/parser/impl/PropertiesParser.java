@@ -75,7 +75,7 @@ public class PropertiesParser extends AbstractParser {
 
     private KeyProperties findKeyProperties(List<KeyProperties> list, ParsedKey targetKey) {
         for (KeyProperties entry : list) {
-            if (entry != null && targetKey.equals(entry.getKey())) {
+            if (targetKey.equals(entry)) {
                 return entry;
             }
         }

@@ -8,7 +8,7 @@ public class RecordConfigTest {
     void loadRecord(){
 
         RecordConfig recordConfig = new RecordConfig();
-        TestRecord testRecord = recordConfig.parse(TestRecord.class, RecordConfigTest.class.getResource("/testrecord.properties"));
+        TestRecord testRecord = recordConfig.parse(TestRecord.class, RecordConfigTest.class.getResource("/testrecord.json"));
 
         System.out.println("Parsing finished");
         System.out.println(testRecord.number() + "; " + testRecord.text());
