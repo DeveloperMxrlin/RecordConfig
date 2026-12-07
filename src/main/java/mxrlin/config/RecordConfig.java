@@ -18,6 +18,7 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -62,7 +63,7 @@ public class RecordConfig {
         ParseResult parseResult = parser.parse(stream, keys);
         if(parseResult.isError()) return null;
 
-        Map<ParsedKey, ParsedObject> parsedObjects = parseResult.getParsedObjects();
+        Map<ParsedKey, ParsedObject> parsedObjects = new HashMap<>(parseResult.getParsedObjects());
 
         for (Map.Entry<ParsedKey, ParsedObject> entry : parsedObjects.entrySet()) {
             ParsedObject updated = null;
