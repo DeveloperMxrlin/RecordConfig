@@ -1,5 +1,7 @@
 package mxrlin.config.parser;
 
+import mxrlin.config.error.ConvertionException;
+
 import java.util.Arrays;
 
 public class ParsedObject {
@@ -211,71 +213,90 @@ public class ParsedObject {
     @Override
     public String toString() {
         return "ParsedObject{" +
+                "key=" + key.toString() + ";" +
                 "value=" + value +
                 '}';
     }
 
     public static Object convert(String raw, Class<?> targetType) {
-        if (raw == null || targetType == String.class || targetType == Object.class) {
-            return raw;
+        try{
+
+            if (raw == null || targetType == String.class || targetType == Object.class) {
+                return raw;
+            }
+            if (targetType == boolean.class || targetType == Boolean.class) {
+                return Boolean.parseBoolean(raw.trim());
+            }
+            if (targetType == byte.class || targetType == Byte.class) {
+                return Byte.parseByte(raw.trim());
+            }
+            if (targetType == short.class || targetType == Short.class) {
+                return Short.parseShort(raw.trim());
+            }
+            if (targetType == int.class || targetType == Integer.class) {
+                return Integer.parseInt(raw.trim());
+            }
+            if (targetType == long.class || targetType == Long.class) {
+                return Long.parseLong(raw.trim());
+            }
+            if (targetType == float.class || targetType == Float.class) {
+                return Float.parseFloat(raw.trim());
+            }
+            if (targetType == double.class || targetType == Double.class) {
+                return Double.parseDouble(raw.trim());
+            }
+            if (targetType == char.class || targetType == Character.class) {
+                return raw.isEmpty() ? '\0' : raw.charAt(0);
+            }
+            if (targetType == int[].class) {
+                return new ParsedObject((ParsedKey) null, raw).getIntArray();
+            }
+            if (targetType == long[].class) {
+                return new ParsedObject((ParsedKey) null, raw).getLongArray();
+            }
+            if (targetType == double[].class) {
+                return new ParsedObject((ParsedKey) null, raw).getDoubleArray();
+            }
+            if (targetType == float[].class) {
+                return new ParsedObject((ParsedKey) null, raw).getFloatArray();
+            }
+            if (targetType == boolean[].class) {
+                return new ParsedObject((ParsedKey) null, raw).getBooleanArray();
+            }
+            if (targetType == byte[].class) {
+                return new ParsedObject((ParsedKey) null, raw).getByteArray();
+            }
+            if (targetType == short[].class) {
+                return new ParsedObject((ParsedKey) null, raw).getShortArray();
+            }
+            if (targetType == char[].class) {
+                return new ParsedObject((ParsedKey) null, raw).getCharArray();
+            }
+            if (targetType == String[].class) {
+                return new ParsedObject((ParsedKey) null, raw).getStringArray();
+            }
+            if (targetType.isEnum()) {
+                @SuppressWarnings({"unchecked", "rawtypes"})
+                Enum<?> enumVal = Enum.valueOf((Class<Enum>) targetType, raw.trim());
+                return enumVal;
+            }
+        }catch (Exception e){
+            throw new ConvertionException("ConvertionException: " + e.getMessage());
         }
-        if (targetType == boolean.class || targetType == Boolean.class) {
-            return Boolean.parseBoolean(raw.trim());
-        }
-        if (targetType == byte.class || targetType == Byte.class) {
-            return Byte.parseByte(raw.trim());
-        }
-        if (targetType == short.class || targetType == Short.class) {
-            return Short.parseShort(raw.trim());
-        }
-        if (targetType == int.class || targetType == Integer.class) {
-            return Integer.parseInt(raw.trim());
-        }
-        if (targetType == long.class || targetType == Long.class) {
-            return Long.parseLong(raw.trim());
-        }
-        if (targetType == float.class || targetType == Float.class) {
-            return Float.parseFloat(raw.trim());
-        }
-        if (targetType == double.class || targetType == Double.class) {
-            return Double.parseDouble(raw.trim());
-        }
-        if (targetType == char.class || targetType == Character.class) {
-            return raw.isEmpty() ? '\0' : raw.charAt(0);
-        }
-        if (targetType == int[].class) {
-            return new ParsedObject((ParsedKey) null, raw).getIntArray();
-        }
-        if (targetType == long[].class) {
-            return new ParsedObject((ParsedKey) null, raw).getLongArray();
-        }
-        if (targetType == double[].class) {
-            return new ParsedObject((ParsedKey) null, raw).getDoubleArray();
-        }
-        if (targetType == float[].class) {
-            return new ParsedObject((ParsedKey) null, raw).getFloatArray();
-        }
-        if (targetType == boolean[].class) {
-            return new ParsedObject((ParsedKey) null, raw).getBooleanArray();
-        }
-        if (targetType == byte[].class) {
-            return new ParsedObject((ParsedKey) null, raw).getByteArray();
-        }
-        if (targetType == short[].class) {
-            return new ParsedObject((ParsedKey) null, raw).getShortArray();
-        }
-        if (targetType == char[].class) {
-            return new ParsedObject((ParsedKey) null, raw).getCharArray();
-        }
-        if (targetType == String[].class) {
-            return new ParsedObject((ParsedKey) null, raw).getStringArray();
-        }
-        if (targetType.isEnum()) {
-            @SuppressWarnings({"unchecked", "rawtypes"})
-            Enum<?> enumVal = Enum.valueOf((Class<Enum>) targetType, raw.trim());
-            return enumVal;
-        }
-        throw new IllegalArgumentException("Unsupported TargetType: " + targetType.getName());
+        throw new ConvertionException("Unsupported TargetType: " + targetType.getName());
+    }
+
+    public static Object defaultValueFor(Class<?> type) {
+        if (!type.isPrimitive()) return null;
+        if (type == boolean.class) return false;
+        if (type == byte.class) return (byte) 0;
+        if (type == short.class) return (short) 0;
+        if (type == char.class) return '\0';
+        if (type == int.class) return 0;
+        if (type == long.class) return 0L;
+        if (type == float.class) return 0.0f;
+        if (type == double.class) return 0.0d;
+        return null;
     }
 
 }

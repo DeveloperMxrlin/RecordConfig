@@ -1,5 +1,7 @@
 package mxrlin.config;
 
+import mxrlin.config.error.ErrorHandler;
+import mxrlin.config.error.Result;
 import mxrlin.config.parser.*;
 import mxrlin.config.reflection.Extractor;
 import mxrlin.config.reflection.FieldSpec;
@@ -28,6 +30,7 @@ public class RecordConfig {
     private final Extractor extractor = new Extractor();
     private final ParseRegistry parseRegistry = new ParseRegistry();
     private final ValidationRegistry validationRegistry = new ValidationRegistry();
+    private final ErrorHandler handler = ErrorHandler.LOG_AND_CONTINUE;
     private final Initiator initiator;
 
     {
@@ -56,28 +59,74 @@ public class RecordConfig {
         }
     }
 
-    public <T> T parse(Class<T>  clazz, InputStream stream, AbstractParser parser){
+    public <T> T parse(Class<T> clazz, InputStream stream, AbstractParser parser){
         List<FieldSpec> fieldSpecs = extractor.extractFieldSpecs(clazz);
         List<PreParsedKey> keys = fieldsToKeys(fieldSpecs);
 
         ParseResult parseResult = parser.parse(stream, keys);
-        if(parseResult.isError()) return null;
+        if(handleResultErrors(parseResult)) return null;
 
-        Map<ParsedKey, ParsedObject> parsedObjects = new HashMap<>(parseResult.getParsedObjects());
+        Map<ParsedKey, ParsedObject> parsedObjects = new HashMap<>(parseResult.getResult());
+        System.out.println("ParsedObjects: " + parsedObjects);
+        if(parsedObjects.isEmpty()) return null;
 
+        System.out.println("Validating");
+
+        for (FieldSpec fieldSpec : fieldSpecs) {
+            ParsedKey key = new ParsedKey(fieldSpecToKey(fieldSpec));
+
+            ParsedObject object = parsedObjects.get(key);
+            if(object == null) object = new ParsedObject(key, null);
+
+            Annotation[] validators = fieldSpec.getAnnotations().toArray(new Annotation[0]);
+
+            Result<ParsedObject> validationResult = validationRegistry.validate(object, validators);
+            if(handleResultErrors(validationResult)) return null;
+
+            ParsedObject updated = validationResult.getResult();
+            parsedObjects.replace(key, updated);
+
+        }
+
+        /*
         for (Map.Entry<ParsedKey, ParsedObject> entry : parsedObjects.entrySet()) {
+
+            if(!entry.getKey().hasMoreInformation()) continue; // nothing to validate
+            Annotation[] validators = entry.getKey().asPreParsedKey().getValidators();
+
+            Result<ParsedObject> validationResult = validationRegistry.validate(entry.getValue(), validators);
+            if(handleResultErrors(validationResult)) return null;
+
+            ParsedObject updated = validationResult.getResult();
+            parsedObjects.replace(entry.getKey(), updated);
+
+
             ParsedObject updated = null;
             try{
                 if(!entry.getKey().hasMoreInformation()) continue; // doesnt have any validator annotations
                 Annotation[] validators = entry.getKey().asPreParsedKey().getValidators();
-                updated = validationRegistry.validate(entry.getValue(), validators);
+
+                updated = validationRegistry.validate(entry.getValue(), validators); // process result coming from validator TODO
             }catch (ValidationException e){
                 System.err.println("Validation error: " + e.getMessage());
             }
             parsedObjects.replace(entry.getKey(), entry.getValue(), updated);
+
+
         }
 
-        return initiator.initiate(clazz, fieldSpecs, parsedObjects);
+         */
+
+        System.out.println("Initating");
+
+        Result<T> instantiationResult = initiator.initiate(clazz, fieldSpecs, parsedObjects);
+
+        if(handleResultErrors(instantiationResult)) return null;
+        return instantiationResult.getResult();
+    }
+
+    private boolean handleResultErrors(Result<?> result){
+        return result.hadErrors() && handler != null && !handler.handleErrors(result.getErrors());
     }
 
     private List<PreParsedKey> fieldsToKeys(List<FieldSpec> fieldSpecs){

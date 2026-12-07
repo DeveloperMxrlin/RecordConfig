@@ -1,5 +1,6 @@
 package mxrlin.config.parser.impl;
 
+import mxrlin.config.error.Error;
 import mxrlin.config.namemaps.NameMaps;
 import mxrlin.config.parser.ParseResult;
 import mxrlin.config.parser.ParsedKey;
@@ -20,7 +21,7 @@ public abstract class AbstractParser {
         try(BufferedReader reader = new BufferedReader(new InputStreamReader(stream))){
             return parseReader(reader, requiredKeys, null);
         } catch (IOException e) {
-            return new ParseResult(100, "An error occured while reading InputStream", e);
+            return new ParseResult(new Error(100, "An error occured while reading InputStream", e));
         }
     }
 
@@ -28,7 +29,7 @@ public abstract class AbstractParser {
         try {
             return parseAll(new FileInputStream(file));
         } catch (FileNotFoundException e) {
-            return new ParseResult(100, "An error occured while creating FileInputStream", e);
+            return new ParseResult(new Error(101, "An error occured while creating FileInputStream", e));
         }
     }
 

@@ -1,13 +1,12 @@
 package mxrlin.config.parser.impl;
 
+import mxrlin.config.error.ConvertionException;
+import mxrlin.config.error.Error;
 import mxrlin.config.namemaps.NameMaps;
 import mxrlin.config.parser.*;
 
 import java.io.*;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * For .properties or .env
@@ -19,16 +18,21 @@ public class PropertiesParser extends AbstractParser {
 
     @Override
     public ParseResult parseReader(BufferedReader reader, List<PreParsedKey> keys, NameMaps nameMap) {
-        if(reader == null) return new ParseResult(1, "Reader cannot be null");
+        ParseResult parseResult = new ParseResult();
+
+        if(reader == null) {
+            parseResult.addError(new Error(1, "Reader cannot be null"));
+            return parseResult;
+        }
         if(nameMap == null) nameMap = DEFAULT_NAME_MAP;
 
         boolean filterByKeys = keys != null && !keys.isEmpty();
         int toParse = filterByKeys ? keys.size() : -1;
-        List<ParsedObject> parsedObjects = new ArrayList<>();
         String line;
 
         try{
-            while((line = reader.readLine()) != null && (toParse < 0 || parsedObjects.size() < toParse)){
+            while((line = reader.readLine()) != null && (toParse < 0 || parseResult.getResult().size() < toParse)){
+
                 String trimmed = line.trim();
                 if(trimmed.isEmpty() || trimmed.startsWith(COMMENT_START)) continue;
 
@@ -44,14 +48,20 @@ public class PropertiesParser extends AbstractParser {
                 }
                 String value = stripQuotes(trimmed.substring(equalIndex+1).trim());
 
-                if(key.hasMoreInformation()){
-                    parsedObjects.add(new ParsedObject(key, value, key.asPreParsedKey().getTargetType()));
-                }else parsedObjects.add(new ParsedObject(key, value));
+                try{
+                    if(key.hasMoreInformation()){
+                        parseResult.addObject(key, new ParsedObject(key, value, key.asPreParsedKey().getTargetType()));
+                    }else parseResult.addObject(key, new ParsedObject(key, value));
+                }catch (ConvertionException e){
+                    parseResult.addError(new Error(103, "An error occured while converting value '" + value + "'", e));
+                    parseResult.addObject(key, new ParsedObject(key, null));
+                }
             }
 
-            return new ParseResult(parsedObjects);
+            return parseResult;
         }catch (IOException e){
-            return new ParseResult(101, "An error occured while reading a line from BufferedReader", e);
+            parseResult.addError(new Error(102, "An error occured while reading a line from BufferedReader", e));
+            return parseResult;
         }
     }
 

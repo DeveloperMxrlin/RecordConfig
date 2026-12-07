@@ -1,63 +1,23 @@
 package mxrlin.config.parser;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import mxrlin.config.error.Error;
+import mxrlin.config.error.Result;
 
-public class ParseResult {
+import java.util.*;
 
-    // codes over 100 include exception
-    private final int code;
-    private final Map<ParsedKey, ParsedObject> parsedObjects;
-    private final String errorMessage;
-    private final Throwable exception;
+public class ParseResult extends Result<Map<ParsedKey, ParsedObject>> {
 
-    public ParseResult(List<ParsedObject> parsedObjects){
-        this.code = 0;
-        this.parsedObjects = new HashMap<>();
-        for (ParsedObject parsedObject : parsedObjects) {
-           this.parsedObjects.put(parsedObject.getKey(), parsedObject);
-        }
-        this.errorMessage = "";
-        this.exception = null;
+    public ParseResult(){
+        super(new HashMap<>());
     }
 
-    public ParseResult(int code, String errorMessage){
-        this.code = code;
-        this.parsedObjects = null;
-        this.errorMessage = errorMessage;
-        this.exception = null;
+    public ParseResult(Error error){
+        super(error);
+        this.result = new HashMap<>();
     }
 
-    public ParseResult(int code, String errorMessage, Throwable exception){
-        this.code = code;
-        this.parsedObjects = null;
-        this.errorMessage = errorMessage;
-        this.exception = exception;
-    }
-
-    public boolean has(String key){
-        return get(key) != null;
-    }
-
-    public ParsedObject get(String key){
-        return parsedObjects.get(key);
-    }
-
-    public Map<ParsedKey, ParsedObject> getParsedObjects() {
-        return Map.copyOf(parsedObjects);
-    }
-
-    public boolean isError(){
-        return code != 0 || exception != null || parsedObjects == null;
-    }
-
-    public String getErrorMessage() {
-        return errorMessage;
-    }
-
-    public Throwable getException() {
-        return exception;
+    public ParseResult addObject(ParsedKey key, ParsedObject object){
+        this.result.put(key, object);
+        return this;
     }
 }

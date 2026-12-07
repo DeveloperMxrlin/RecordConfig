@@ -40,4 +40,9 @@ public class ParsedKey {
     public int hashCode() {
         return Arrays.hashCode(key);
     }
+
+    @Override
+    public String toString() {
+        return NameMaps.DOTCASE.getInstance().toName(getKey());
+    }
 }

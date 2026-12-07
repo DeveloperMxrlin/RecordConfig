@@ -13,6 +13,8 @@ public class RecordConfigTest {
         System.out.println("Parsing finished");
         System.out.println(testRecord.number() + "; " + testRecord.text());
 
+        System.out.println(testRecord.active());
+
     }
 
 }

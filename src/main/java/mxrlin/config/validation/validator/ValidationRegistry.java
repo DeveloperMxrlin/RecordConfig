@@ -1,6 +1,8 @@
 package mxrlin.config.validation.validator;
 
-import mxrlin.config.parser.ParsedKey;
+import mxrlin.config.error.ChangeableResult;
+import mxrlin.config.error.Error;
+import mxrlin.config.error.Result;
 import mxrlin.config.parser.ParsedObject;
 import mxrlin.config.validation.*;
 
@@ -20,9 +22,10 @@ public class ValidationRegistry {
         validators.put(Required.class, new Required.RequiredValidator());
     }
 
-    public ParsedObject validate(ParsedObject object, Annotation[] annotations) throws ValidationException {
-        if (annotations == null || annotations.length == 0) return object;
+    public Result<ParsedObject> validate(ParsedObject object, Annotation[] annotations) {
+        if (annotations == null || annotations.length == 0) return new Result<>(object); // nothing to validate
 
+        ChangeableResult<ParsedObject> result = new ChangeableResult<>();
         ParsedObject current = object;
         for (Annotation annotation : annotations) {
             if (annotation == null) continue;
@@ -30,9 +33,15 @@ public class ValidationRegistry {
             Validator<?> validator = getValidator(annotation);
             if (validator == null) continue;
 
-            current = invokeValidator(validator, current, annotation);
+            System.out.println("Validating " + current + "; " + validator.getClass());
+            try{
+                current = invokeValidator(validator, current, annotation);
+            }catch (ValidationException e){
+                result.addError(new Error(110, "Validation error", e));
+            }
         }
-        return current;
+        result.setResult(current);
+        return result;
     }
 
     @SuppressWarnings("unchecked")
@@ -43,7 +52,7 @@ public class ValidationRegistry {
     @SuppressWarnings("unchecked")
     private <A extends Annotation> ParsedObject invokeValidator(Validator<A> validator, ParsedObject current, Annotation annotation) throws ValidationException {
         ParsedObject updated = validator.validate(current, (A) annotation);
-        if(updated == null) throw new ValidationException("ParsedObject " + current.toString() + " failed at Validator " + validator.getClass());
+        if(updated == null) throw new ValidationException(current.toString() + " failed at Validator " + validator.getClass());
         return updated;
     }
 
