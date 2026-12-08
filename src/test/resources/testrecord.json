@@ -1,10 +1,9 @@
 {
-  "text": "Das ist ein Test",
-  "number": 7,
+  "text": "Json Service",
+  "number": 8,
   "active": true,
-  "multiple": {
-    "paths": {
-      "deep": "Verschachtelung funktioniert"
-    }
-  }
+  "environment": "stage",
+  "multiplePathsDeep": "json/deep/path",
+  "ports": [3000, 3001],
+  "mode": "STRICT"
 }

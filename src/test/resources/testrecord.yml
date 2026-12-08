@@ -1,6 +1,7 @@
-test: "YML Test funktioniert"
-number: 3
+text: Yaml Service
+number: 6
 active: true
-multiple:
-  paths:
-    deep: "Verschachtelung funktioniet ebnelfass"
+environment: PROD
+multiple-paths-deep: yaml/deep/path
+ports: [5000, 5001]
+mode: FAST

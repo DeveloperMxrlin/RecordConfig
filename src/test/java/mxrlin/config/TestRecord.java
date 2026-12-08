@@ -1,12 +1,17 @@
 package mxrlin.config;
 
-import mxrlin.config.validation.Default;
-import mxrlin.config.validation.Range;
-import mxrlin.config.validation.Required;
+import mxrlin.config.validation.*;
 
 public record TestRecord(
-        String text,
-        @Range(max = 10) @Default("5") int number,
+        @NotBlank String text,
+        @Range(min = 1, max = 10) @Default("5") int number,
         @Required boolean active,
-        String multiplePathsDeep) {
+        @OneOf(value = {"DEV", "STAGE", "PROD"}, ignoreCase = true) String environment,
+        String multiplePathsDeep,
+        int[] ports,
+        SampleMode mode
+) {
+    public enum SampleMode {
+        FAST, SAFE, STRICT
+    }
 }
