@@ -1,0 +1,72 @@
+package mxrlin.config.parser.impl;
+
+import mxrlin.config.error.Error;
+import mxrlin.config.error.Result;
+import mxrlin.config.namemaps.NameMaps;
+import mxrlin.config.parser.KeyProperties;
+import mxrlin.config.tree.ObjectNode;
+import mxrlin.config.tree.ValueNode;
+
+import java.io.*;
+import java.util.List;
+
+public abstract class AbstractParser {
+
+    protected NameMaps getDefaultNameMap() {
+        return NameMaps.DOTCASE;
+    }
+
+    public abstract Result<ObjectNode> parseReader(BufferedReader reader, List<KeyProperties> keyProperties, NameMaps nameMap);
+
+    public Result<ObjectNode> parse(InputStream stream) {
+        return parse(stream, null);
+    }
+
+    public Result<ObjectNode> parse(InputStream stream, List<KeyProperties> keyProperties){
+        try(BufferedReader reader = new BufferedReader(new InputStreamReader(stream))){
+            return parseReader(reader, keyProperties, null);
+        } catch (IOException e) {
+            return new Result<>(new Error(100, "An error occured while reading InputStream", e));
+        }
+    }
+
+    public Result<ObjectNode> parse(File file){
+        try {
+            return parse(new FileInputStream(file));
+        } catch (FileNotFoundException e) {
+            return new Result<>(new Error(101, "An error occured while creating FileInputStream", e));
+        }
+    }
+
+    protected String stripQuotes(String raw) {
+        if (raw != null && raw.length() >= 2) {
+            char first = raw.charAt(0);
+            char last = raw.charAt(raw.length() - 1);
+            if ((first == '"' && last == '"') || (first == '\'' && last == '\'')) {
+                return raw.substring(1, raw.length() - 1);
+            }
+        }
+        return raw;
+    }
+
+    protected void attachNode(ObjectNode root, String[] segments, ValueNode leaf) {
+        if (segments == null || segments.length == 0) return;
+
+        ObjectNode current = root;
+        for (int i = 0; i < segments.length - 1; i++) {
+            String part = segments[i];
+            ObjectNode next;
+            if (current.has(part) && current.get(part).isObject()) {
+                next = current.get(part).asObject();
+            } else {
+                next = new ObjectNode(current, part);
+                current.put(part, next);
+            }
+            current = next;
+        }
+
+        String leafName = segments[segments.length - 1];
+        current.put(leafName, leaf);
+    }
+
+}

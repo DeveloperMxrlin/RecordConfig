@@ -1,0 +1,31 @@
+package mxrlin.config.error;
+
+import java.util.List;
+
+public interface ErrorHandler {
+
+    /**
+     * true if abort
+     */
+    boolean handleErrors(List<Error> errors);
+
+    ErrorHandler LOG_AND_ABORT = errors -> {
+        for (Error error : errors) {
+            System.err.println("Error {" + error.getCode() + "}: " + error.getMessage() +
+                    (error.hasException() ? ", with exception message '" + error.getException().getMessage() + "'" : ""));
+        }
+        return false;
+    };
+
+    ErrorHandler LOG_AND_CONTINUE = errors -> {
+        for (Error error : errors) {
+            System.err.println("Error {" + error.getCode() + "}: " + error.getMessage() +
+                    (error.hasException() ? ", with exception message '" + error.getException().getMessage() + "'" : "") +
+                    ", Continuing...");
+        }
+        return true;
+    };
+
+    ErrorHandler SILENT_ABORT = _ -> false;
+
+}
