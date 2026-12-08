@@ -16,7 +16,7 @@ public interface ErrorHandler {
             System.err.println("Error {" + error.getCode() + "}: " + error.getMessage() +
                     (error.hasException() ? ", with exception message '" + error.getException().getMessage() + "'" : ""));
         }
-        return false;
+        return false; // todo momentan continued es immer
     };
 
     ErrorHandler LOG_AND_CONTINUE = errors -> {
