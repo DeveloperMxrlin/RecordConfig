@@ -69,7 +69,7 @@ class RecordConfigTest {
         RecordConfig recordConfig = new RecordConfig();
         TestClass instance = recordConfig.parse(
                 TestClass.class,
-                requireResource("/testconfig-class.properties")
+                requireResource("/testclass.properties")
         );
 
         assertNotNull(instance);

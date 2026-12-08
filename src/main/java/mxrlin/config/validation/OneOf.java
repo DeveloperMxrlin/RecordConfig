@@ -20,8 +20,8 @@ public @interface OneOf {
 
         @Override
         public Result<ParsedObject> validate(ParsedObject parsedObject, OneOf annotation) {
-            if(parsedObject == null) return Result.of(50, "ParsedObject cannot be null");;
-            if(parsedObject.get() == null) return Result.of(50, "ParsedObject cannot be null");;
+            if(parsedObject == null) return Result.of(50, "OneOf: ParsedObject cannot be null");;
+            if(parsedObject.get() == null) return Result.of(50, "OneOf: ParsedObject cannot be null");;
 
             String asString = parsedObject.getString();
             for (String s : annotation.value()) {
@@ -32,7 +32,7 @@ public @interface OneOf {
                 }
             }
 
-            return Result.of(52, "ParsedObject is not one of " + Arrays.toString(annotation.value()));
+            return Result.of(52, parsedObject + " is not one of " + Arrays.toString(annotation.value()));
         }
 
     }

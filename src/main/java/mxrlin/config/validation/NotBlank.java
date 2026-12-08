@@ -17,9 +17,9 @@ public @interface NotBlank {
 
         @Override
         public Result<ParsedObject> validate(ParsedObject parsedObject, NotBlank annotation) {
-            if(parsedObject == null) return Result.of(50, "ParsedObject cannot be null");;
-            if(parsedObject.get() == null) return Result.of(50, "ParsedObject cannot be null");;
-            if(parsedObject.getString().isBlank()) return Result.of(53, "ParsedObject must not be blank");
+            if(parsedObject == null) return Result.of(50, "NotBlankValidator: ParsedObject cannot be null");;
+            if(parsedObject.get() == null) return Result.of(50, "NotBlankValidator: ParsedObject cannot be null");;
+            if(parsedObject.getString().isBlank()) return Result.of(53, parsedObject + " must not be blank");
 
             return new Result<>(parsedObject);
         }

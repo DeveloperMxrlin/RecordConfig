@@ -8,6 +8,7 @@ import mxrlin.config.reflection.FieldSpec;
 import mxrlin.config.namemaps.NameMaps;
 import mxrlin.config.parser.impl.AbstractParser;
 import mxrlin.config.reflection.Initiator;
+import mxrlin.config.tree.ArrayNode;
 import mxrlin.config.tree.ConfigNode;
 import mxrlin.config.tree.ObjectNode;
 import mxrlin.config.tree.ValueNode;
@@ -21,10 +22,7 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class RecordConfig {
 
@@ -79,8 +77,13 @@ public class RecordConfig {
             ConfigNode objectNode = root.find(key);
             ParsedObject object;
 
-            if(objectNode instanceof ValueNode valueNode) object = valueNode.getParsedObject();
-            else object = new ParsedObject(key, null);
+            if (objectNode instanceof ValueNode valueNode) {
+                object = valueNode.getParsedObject();
+            } else if (objectNode instanceof ArrayNode arrayNode) {
+                object = new ParsedObject(key,  arrayNodeToObject(arrayNode, fieldSpec.getType()));
+            } else {
+                object = new ParsedObject(key, null);
+            }
 
             Annotation[] validators = fieldSpec.getAnnotations().toArray(new Annotation[0]);
 
@@ -96,6 +99,21 @@ public class RecordConfig {
 
         if(handleResultErrors(instantiationResult)) return null;
         return instantiationResult.getResult();
+    }
+
+    private Object arrayNodeToObject(ArrayNode arrayNode, Class<?> targetType){
+        List<ConfigNode> children = arrayNode.getItems();
+        if(children == null || children.isEmpty()) return ParsedObject.defaultValueFor(targetType);
+
+        String[] strings = new String[children.size()];
+        for (int i = 0; i < children.size(); i++) {
+            if (children.get(i) instanceof ValueNode vn) {
+                strings[i] = vn.getParsedObject().getString();
+            }
+        }
+
+        return ParsedObject.convert(Arrays.toString(strings), targetType);
+
     }
 
     private boolean handleResultErrors(Result<?> result){

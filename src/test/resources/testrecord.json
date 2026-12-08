@@ -3,7 +3,11 @@
   "number": 8,
   "active": true,
   "environment": "stage",
-  "multiplePathsDeep": "json/deep/path",
+  "multiple": {
+    "paths": {
+      "deep": "json/deep/path"
+    }
+  },
   "ports": [3000, 3001],
   "mode": "STRICT"
 }

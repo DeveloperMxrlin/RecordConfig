@@ -17,7 +17,7 @@ public @interface Required {
 
         @Override
         public Result<ParsedObject> validate(ParsedObject parsedObject, Required annotation) {
-            if(parsedObject == null || parsedObject.get() == null) return Result.of(50, "ParsedObject cannot be null");;
+            if(parsedObject == null || parsedObject.get() == null) return Result.of(50, "Required: ParsedObject cannot be null");;
             return new Result<>(parsedObject);
         }
     }

@@ -18,7 +18,7 @@ public @interface Default {
 
         @Override
         public Result<ParsedObject> validate(ParsedObject parsedObject, Default def) {
-            if(parsedObject == null) return Result.of(50, "ParsedObject cannot be null");;
+            if(parsedObject == null) return Result.of(50, "Default: ParsedObject cannot be null");
             if(parsedObject.get() != null) return new Result<>(parsedObject);
 
             if(parsedObject.getKey().hasMoreInformation()){
