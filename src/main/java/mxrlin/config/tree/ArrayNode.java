@@ -1,8 +1,10 @@
 package mxrlin.config.tree;
 
 import mxrlin.config.namemaps.NameMaps;
+import mxrlin.config.parser.ParsedObject;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -43,5 +45,18 @@ public class ArrayNode extends ConfigNode {
         } catch (NumberFormatException ignored) {
         }
         return null;
+    }
+
+    public Object toObject(Class<?> targetType){
+        if(items == null || items.isEmpty()) return ParsedObject.defaultValueFor(targetType);
+
+        String[] strings = new String[items.size()];
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i) instanceof ValueNode vn) {
+                strings[i] = vn.getParsedObject().getString();
+            }
+        }
+
+        return ParsedObject.convert(Arrays.toString(strings), targetType);
     }
 }

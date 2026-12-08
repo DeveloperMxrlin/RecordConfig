@@ -1,5 +1,7 @@
 package mxrlin.config.error;
 
+import mxrlin.config.ConfigLoaderException;
+
 import java.util.List;
 
 public interface ErrorHandler {
@@ -27,5 +29,9 @@ public interface ErrorHandler {
     };
 
     ErrorHandler SILENT_ABORT = _ -> false;
+
+    ErrorHandler THROW = errors -> {
+        throw new ConfigLoaderException(new Result<>(errors));
+    };
 
 }

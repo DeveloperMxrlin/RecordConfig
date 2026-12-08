@@ -4,9 +4,9 @@ import mxrlin.config.error.ErrorHandler;
 import mxrlin.config.error.Result;
 import mxrlin.config.parser.*;
 import mxrlin.config.reflection.Extractor;
-import mxrlin.config.reflection.FieldSpec;
+import mxrlin.config.reflection.FieldProperties;
 import mxrlin.config.namemaps.NameMaps;
-import mxrlin.config.parser.impl.AbstractParser;
+import mxrlin.config.parser.AbstractParser;
 import mxrlin.config.reflection.Initiator;
 import mxrlin.config.tree.ArrayNode;
 import mxrlin.config.tree.ConfigNode;
@@ -24,7 +24,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
+@Deprecated
 public class RecordConfig {
+
+    /*
 
     private final NameMaps DEFAULT_FIELD_NAME_MAP = NameMaps.CAMELCASE;
     private final Extractor extractor = new Extractor();
@@ -60,7 +63,7 @@ public class RecordConfig {
     }
 
     public <T> T parse(Class<T> clazz, InputStream stream, AbstractParser parser){
-        List<FieldSpec> fieldSpecs = extractor.extractFieldSpecs(clazz);
+        List<FieldProperties> fieldSpecs = extractor.extractFieldSpecs(clazz);
         List<KeyProperties> keys = fieldsToKeys(fieldSpecs);
 
         Result<ObjectNode> parseResult = parser.parse(stream, keys);
@@ -71,7 +74,7 @@ public class RecordConfig {
 
         Map<ParsedKey, ParsedObject> flatMapOfFields = new HashMap<>(); // TODO implement tree structure here instead of flatmapping ?
 
-        for (FieldSpec fieldSpec : fieldSpecs) {
+        for (FieldProperties fieldSpec : fieldSpecs) {
             ParsedKey key = new KeyProperties(fieldSpecToKey(fieldSpec), fieldSpec.getType(), fieldSpec.getAnnotations().toArray(new Annotation[0]));
 
             ConfigNode objectNode = root.find(key);
@@ -120,9 +123,9 @@ public class RecordConfig {
         return result.hadErrors() && handler != null && !handler.handleErrors(result.getErrors());
     }
 
-    private List<KeyProperties> fieldsToKeys(List<FieldSpec> fieldSpecs){
+    private List<KeyProperties> fieldsToKeys(List<FieldProperties> fieldSpecs){
         List<KeyProperties> key = new ArrayList<>();
-        for (FieldSpec fieldSpec : fieldSpecs) {
+        for (FieldProperties fieldSpec : fieldSpecs) {
             key.add(new KeyProperties(fieldSpecToKey(fieldSpec), fieldSpec.getType(), fieldSpec.getAnnotations().toArray(new Annotation[0])));
         }
         return key;
@@ -140,11 +143,13 @@ public class RecordConfig {
         return fileName.substring(lastDot + 1).toLowerCase();
     }
 
-    public String[] fieldSpecToKey(FieldSpec spec){
-        return DEFAULT_FIELD_NAME_MAP.getInstance().toList(spec.getName());
+    public String[] fieldSpecToKey(FieldProperties spec){
+        return spec.getKey();
     }
 
     public ParseRegistry getParseRegistry() {
         return parseRegistry;
     }
+
+     */
 }

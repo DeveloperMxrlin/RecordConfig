@@ -1,5 +1,6 @@
 package mxrlin.config.reflection;
 
+import mxrlin.config.RecordConfigFactory;
 import mxrlin.config.validation.validator.FieldScopeMask;
 
 import java.lang.reflect.Field;
@@ -13,7 +14,12 @@ import java.util.List;
  */
 public class Extractor {
 
-    public List<FieldSpec> extractFieldSpecs(Class<?> clazz){
+    private RecordConfigFactory factory;
+    public Extractor(RecordConfigFactory factory){
+        this.factory = factory;
+    }
+
+    public List<FieldProperties> extractFieldSpecs(Class<?> clazz){
         if(clazz.isRecord()){
             return extractFieldSpecsFromRecord(clazz);
         }else{
@@ -21,31 +27,31 @@ public class Extractor {
         }
     }
     
-    public List<FieldSpec> extractFieldSpecsFromRecord(Class<?> recordClazz){
+    public List<FieldProperties> extractFieldSpecsFromRecord(Class<?> recordClazz){
         if(!recordClazz.isRecord()) return List.of();
         int mask = FieldScopeMask.fromClass(recordClazz);
         RecordComponent[] components = recordClazz.getRecordComponents();
-        List<FieldSpec> res = new ArrayList<>();
+        List<FieldProperties> res = new ArrayList<>();
 
         for (RecordComponent component : components) {
             try {
                 Field f = recordClazz.getDeclaredField(component.getName());
                 if(!FieldScopeMask.matchesRecord(mask, f, component)) continue;
-                res.add(new FieldSpec(f));
+                res.add(new FieldProperties(f, factory));
             } catch (NoSuchFieldException ignored) {}
         }
         return res;
     }
 
-    public List<FieldSpec> extractFieldSpecsFromClass(Class<?> clazz){
+    public List<FieldProperties> extractFieldSpecsFromClass(Class<?> clazz){
         int scopeMask = FieldScopeMask.fromClass(clazz);
         Field[] fields = clazz.getDeclaredFields();
-        List<FieldSpec> res = new ArrayList<>();
+        List<FieldProperties> res = new ArrayList<>();
         for (Field field : fields) {
             int modifiers = field.getModifiers();
             if(field.isSynthetic() || Modifier.isStatic(modifiers)) continue; // skip fields if they are synthetic or static
             if(!FieldScopeMask.matches(scopeMask, field)) continue; // if field should be ignored by defined mask of class creator skip it
-            res.add(new FieldSpec(field));
+            res.add(new FieldProperties(field, factory));
 
         }
         return res;

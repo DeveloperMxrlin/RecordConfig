@@ -6,7 +6,6 @@ import mxrlin.config.error.Error;
 import mxrlin.config.error.Result;
 import mxrlin.config.namemaps.NameMaps;
 import mxrlin.config.parser.*;
-import mxrlin.config.tree.ConfigNode;
 import mxrlin.config.tree.ObjectNode;
 import mxrlin.config.tree.ValueNode;
 

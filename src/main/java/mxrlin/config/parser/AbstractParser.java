@@ -1,9 +1,9 @@
-package mxrlin.config.parser.impl;
+package mxrlin.config.parser;
 
+import mxrlin.config.Source;
 import mxrlin.config.error.Error;
 import mxrlin.config.error.Result;
 import mxrlin.config.namemaps.NameMaps;
-import mxrlin.config.parser.KeyProperties;
 import mxrlin.config.tree.ObjectNode;
 import mxrlin.config.tree.ValueNode;
 
@@ -30,11 +30,14 @@ public abstract class AbstractParser {
         }
     }
 
-    public Result<ObjectNode> parse(File file){
-        try {
-            return parse(new FileInputStream(file));
-        } catch (FileNotFoundException e) {
-            return new Result<>(new Error(101, "An error occured while creating FileInputStream", e));
+    public Result<ObjectNode> parse(Source source, List<KeyProperties> keyProperties){
+        if(source == null) return Result.of(1, "Source cannot be null");
+        Result<InputStream> streamResult = source.getStream();
+        if(streamResult.hadErrors()) return Result.of(5, "An error occured while getting inputstream of source");
+        try(InputStream stream = source.getStream().getResult()){
+            return parse(stream, keyProperties);
+        } catch (Exception e) {
+            return new Result<>(new Error(100, "An error occured while reading InputStream", e));
         }
     }
 

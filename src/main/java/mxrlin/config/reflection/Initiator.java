@@ -1,11 +1,16 @@
 package mxrlin.config.reflection;
 
 import mxrlin.config.RecordConfig;
+import mxrlin.config.RecordConfigFactory;
 import mxrlin.config.error.ChangeableResult;
 import mxrlin.config.error.Error;
 import mxrlin.config.error.Result;
 import mxrlin.config.parser.ParsedKey;
 import mxrlin.config.parser.ParsedObject;
+import mxrlin.config.tree.ArrayNode;
+import mxrlin.config.tree.ConfigNode;
+import mxrlin.config.tree.ObjectNode;
+import mxrlin.config.tree.ValueNode;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -16,35 +21,36 @@ import java.util.Map;
 
 public class Initiator {
 
-    private final RecordConfig config;
+    private final RecordConfigFactory config;
 
-    public Initiator(RecordConfig recordConfig){
+    public Initiator(RecordConfigFactory recordConfig){
         this.config = recordConfig;
     }
 
-    public <T> Result<T> initiate(Class<T> clazz, List<FieldSpec> fieldSpecs, Map<ParsedKey, ParsedObject> parsedObjects){
-        if(clazz.isRecord()) return instantiateRecord(clazz, fieldSpecs, parsedObjects);
-        else return instantiateClass(clazz, fieldSpecs, parsedObjects);
+    public <T> Result<T> initiate(Class<T> clazz, List<FieldProperties> fieldSpecs, ObjectNode node){
+        if(clazz.isRecord()) return instantiateRecord(clazz, fieldSpecs, node);
+        else return instantiateClass(clazz, fieldSpecs, node);
     }
 
-    private <T> Result<T> instantiateClass(Class<T> clazz, List<FieldSpec> fieldSpecs, Map<ParsedKey, ParsedObject> parsedObjects) {
+    private <T> Result<T> instantiateClass(Class<T> clazz, List<FieldProperties> fieldSpecs, ObjectNode objectNode) {
         try {
             Constructor<T> constructor = clazz.getDeclaredConstructor();
             constructor.setAccessible(true);
             T instance = constructor.newInstance();
 
-            for (FieldSpec spec : fieldSpecs) {
-                ParsedKey key = new ParsedKey(config.fieldSpecToKey(spec));
-                ParsedObject parsed = parsedObjects.get(key);
-                if (parsed == null) {
-                    continue;
-                }
+            for (FieldProperties spec : fieldSpecs) {
+                Object object;
+                ConfigNode node = objectNode.find(spec);
 
-                Field field = clazz.getDeclaredField(spec.getName());
+                if(node instanceof ValueNode valueNode){
+                    object = valueNode.getParsedObject().as(spec.getType());
+                }else if(node instanceof ArrayNode arrayNode){
+                    object = arrayNode.toObject(spec.getType());
+                } else continue;
+
+                Field field = clazz.getDeclaredField(spec.transform(this.config.getDefaultFieldNameMap()));
                 field.setAccessible(true);
-
-                Object convertedValue = parsed.as(spec.getType());
-                field.set(instance, convertedValue);
+                field.set(instance, object);
             }
 
             return new Result<>(instance);
@@ -53,40 +59,45 @@ public class Initiator {
         }
     }
 
-    private <T> Result<T> instantiateRecord(Class<T> clazz, List<FieldSpec> fieldSpecs, Map<ParsedKey, ParsedObject> parsedObjects){
+    private <T> Result<T> instantiateRecord(Class<T> clazz, List<FieldProperties> fieldProperties, ObjectNode objectNode){
 
         ChangeableResult<T> result = new ChangeableResult<>();
-
-        try {
+        try{
             RecordComponent[] components = clazz.getRecordComponents();
             Class<?>[] paramTypes = new Class<?>[components.length];
             Object[] args = new Object[components.length];
 
-            Map<String, FieldSpec> specByName = new HashMap<>();
-            for (FieldSpec spec : fieldSpecs) {
-                specByName.put(spec.getName(), spec);
+            Map<String, FieldProperties> specByName = new HashMap<>();
+            for (FieldProperties spec : fieldProperties) {
+                specByName.put(spec.transform(this.config.getDefaultFieldNameMap()), spec);
             }
 
-            for (int i = 0; i < components.length; i++) {
+            for (int i = 0; i < components.length; i++) { // go through every needed component of record
                 RecordComponent component = components[i];
                 paramTypes[i] = component.getType();
 
-                FieldSpec spec = specByName.get(component.getName());
+                FieldProperties spec = specByName.get(component.getName());
 
-                if(spec == null){
+                if(spec == null){ // if component not in properties skip (set it null)
                     args[i] = ParsedObject.defaultValueFor(component.getType());
                 }else{
-                    ParsedKey key = new ParsedKey(config.fieldSpecToKey(spec));
-                    ParsedObject parsed = parsedObjects.get(key);
-                    if(parsed == null){
-                        args[i] = ParsedObject.defaultValueFor(component.getType());
-                    }else args[i] = parsed.as(component.getType());
+
+                    ConfigNode node = objectNode.find(spec);
+                    Object object;
+                    if(node instanceof ValueNode valueNode){
+                        object = valueNode.getParsedObject().as(spec.getType());
+                    }else if(node instanceof ArrayNode arrayNode){
+                        object = arrayNode.toObject(spec.getType());
+                    } else object = ParsedObject.defaultValueFor(component.getType());
+
+                    args[i] = object;
                 }
             }
 
             Constructor<T> canonicalConstructor = clazz.getDeclaredConstructor(paramTypes);
             canonicalConstructor.setAccessible(true);
             result.setResult(canonicalConstructor.newInstance(args));
+
         } catch (ReflectiveOperationException e) {
             result.addError(new Error(150, "Cannot instantiate record class " + clazz.getName(), e));
         }catch (Exception e){
