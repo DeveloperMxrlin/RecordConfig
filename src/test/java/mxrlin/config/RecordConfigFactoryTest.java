@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.net.URISyntaxException;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -29,6 +30,27 @@ public class RecordConfigFactoryTest {
             throw new RuntimeException(e);
         }
 
+    }
+
+    @Test
+    void loadProperties_handlesValidationAndConversionErrors() {
+
+        TestRecord record = RecordConfigFactory.getDefaultFactory().newLoader()
+                .fromResource("/testrecord-invalid.properties")
+                .load(TestRecord.class);
+
+        System.out.println(record.multiplePathsDeep());
+        System.out.println(record.active());
+        System.out.println(record.number());
+        System.out.println(record.environment());
+        System.out.println(record.mode());
+        System.out.println(Arrays.toString(record.ports()));
+        System.out.println(record.text());
+
+        assertTrue(
+                record == null || record.number() == 99,
+                "Expected either null on fatal conversion/validation or parsed/fallback record"
+        );
     }
 
 }

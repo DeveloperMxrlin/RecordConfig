@@ -51,4 +51,12 @@ public class Source {
         this.fileExt = fileName.substring(lastDot + 1).toLowerCase();
         return fileExt;
     }
+
+    @Override
+    public String toString() {
+        return "Source{" +
+                "path=" + path +
+                ", priority=" + priority +
+                '}';
+    }
 }

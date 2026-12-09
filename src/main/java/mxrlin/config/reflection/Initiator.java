@@ -33,30 +33,41 @@ public class Initiator {
     }
 
     private <T> Result<T> instantiateClass(Class<T> clazz, List<FieldProperties> fieldSpecs, ObjectNode objectNode) {
+
+        ChangeableResult<T> result = new ChangeableResult<>();
         try {
             Constructor<T> constructor = clazz.getDeclaredConstructor();
             constructor.setAccessible(true);
             T instance = constructor.newInstance();
 
             for (FieldProperties spec : fieldSpecs) {
+
                 Object object;
                 ConfigNode node = objectNode.find(spec);
+                String fieldName = spec.transform(this.config.getDefaultFieldNameMap());
 
-                if(node instanceof ValueNode valueNode){
-                    object = valueNode.getParsedObject().as(spec.getType());
-                }else if(node instanceof ArrayNode arrayNode){
-                    object = arrayNode.toObject(spec.getType());
-                } else continue;
+                try{
 
-                Field field = clazz.getDeclaredField(spec.transform(this.config.getDefaultFieldNameMap()));
-                field.setAccessible(true);
-                field.set(instance, object);
+                    if(node instanceof ValueNode valueNode){
+                        object = valueNode.getParsedObject().as(spec.getType());
+                    }else if(node instanceof ArrayNode arrayNode){
+                        object = arrayNode.toObject(spec.getType());
+                    } else continue;
+
+                    Field field = clazz.getDeclaredField(fieldName);
+                    field.setAccessible(true);
+                    field.set(instance, object);
+                }catch (Exception e){
+                    result.addError(new Error(151, e.getClass().getName() + " while instantiating "
+                            + clazz.getName() + " while setting field '" + fieldName + "'", e));
+                }
             }
 
-            return new Result<>(instance);
+            result.setResult(instance);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Couldn't create instance of " + clazz.getName(), e);
+            result.addError(new Error(152, "Couldnt create instance of " + clazz.getName(), e));
         }
+        return result;
     }
 
     private <T> Result<T> instantiateRecord(Class<T> clazz, List<FieldProperties> fieldProperties, ObjectNode objectNode){
@@ -73,24 +84,30 @@ public class Initiator {
             }
 
             for (int i = 0; i < components.length; i++) { // go through every needed component of record
+
                 RecordComponent component = components[i];
-                paramTypes[i] = component.getType();
+                try{
+                    paramTypes[i] = component.getType();
 
-                FieldProperties spec = specByName.get(component.getName());
+                    FieldProperties spec = specByName.get(component.getName());
 
-                if(spec == null){ // if component not in properties skip (set it null)
-                    args[i] = ParsedObject.defaultValueFor(component.getType());
-                }else{
+                    if(spec == null){ // if component not in properties skip (set it null)
+                        args[i] = ParsedObject.defaultValueFor(component.getType());
+                    }else{
 
-                    ConfigNode node = objectNode.find(spec);
-                    Object object;
-                    if(node instanceof ValueNode valueNode){
-                        object = valueNode.getParsedObject().as(spec.getType());
-                    }else if(node instanceof ArrayNode arrayNode){
-                        object = arrayNode.toObject(spec.getType());
-                    } else object = ParsedObject.defaultValueFor(component.getType());
+                        ConfigNode node = objectNode.find(spec);
+                        Object object;
+                        if(node instanceof ValueNode valueNode){
+                            object = valueNode.getParsedObject().as(spec.getType());
+                        }else if(node instanceof ArrayNode arrayNode){
+                            object = arrayNode.toObject(spec.getType());
+                        } else object = ParsedObject.defaultValueFor(component.getType());
 
-                    args[i] = object;
+                        args[i] = object;
+                    }
+                }catch (Exception e){
+                    result.addError(new Error(151, e.getClass().getName() +
+                            " while instantiating record class " + clazz.getName() + " while setting field '" + component.getName() + "'", e));
                 }
             }
 
@@ -100,8 +117,6 @@ public class Initiator {
 
         } catch (ReflectiveOperationException e) {
             result.addError(new Error(150, "Cannot instantiate record class " + clazz.getName(), e));
-        }catch (Exception e){
-            result.addError(new Error(151, e.getClass().getName() + " while instantiating record class " + clazz.getName(), e));
         }
 
         return result;

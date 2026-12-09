@@ -45,8 +45,10 @@ public class Result<T> {
         return !errors.isEmpty();
     }
 
-    public Result<T> collectErrors(Result<?> result){
-        errors.addAll(result.getErrors());
+    public Result<T> collectErrors(String prefix, Result<?> result){
+        for (Error error : result.getErrors()) {
+            this.errors.add(new Error(error.getCode(), prefix + ": " + error.getMessage(), error.getException()));
+        }
         return this;
     }
 

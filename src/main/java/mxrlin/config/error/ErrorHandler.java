@@ -6,32 +6,32 @@ import java.util.List;
 
 public interface ErrorHandler {
 
-    /**
-     * true if abort
+    /*
+    false to continue
+    true to abort
      */
-    boolean handleErrors(List<Error> errors);
+    boolean handleErrors(Result<?> result);
 
-    ErrorHandler LOG_AND_ABORT = errors -> {
-        for (Error error : errors) {
+    ErrorHandler LOG_AND_ABORT = result -> {
+        for (Error error : result.getErrors()) {
             System.err.println("Error {" + error.getCode() + "}: " + error.getMessage() +
                     (error.hasException() ? ", with exception message '" + error.getException().getMessage() + "'" : ""));
         }
-        return false; // todo momentan continued es immer
+        return !result.hadErrors();
     };
 
-    ErrorHandler LOG_AND_CONTINUE = errors -> {
-        for (Error error : errors) {
+    ErrorHandler LOG_AND_CONTINUE = result -> {
+        for (Error error : result.getErrors()) {
             System.err.println("Error {" + error.getCode() + "}: " + error.getMessage() +
-                    (error.hasException() ? ", with exception message '" + error.getException().getMessage() + "'" : "") +
-                    ", Continuing...");
+                    (error.hasException() ? ", with exception message '" + error.getException().getMessage() + "'" : ""));
         }
-        return true;
+        return false;
     };
 
-    ErrorHandler SILENT_ABORT = _ -> false;
+    ErrorHandler SILENT_ABORT = result -> !result.hadErrors();
 
-    ErrorHandler THROW = errors -> {
-        throw new ConfigLoaderException(new Result<>(errors));
+    ErrorHandler THROW = result -> {
+        throw new ConfigLoaderException(result);
     };
 
 }

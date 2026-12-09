@@ -20,6 +20,7 @@ public class ConfigLoader {
     private final RecordConfigFactory factory;
     private final List<Source> sources;
     private final Result<?> setupErrors;
+    private boolean aborted = false;
 
     public ConfigLoader(RecordConfigFactory factory) {
         this.factory = factory;
@@ -31,13 +32,18 @@ public class ConfigLoader {
         return this.sources.size()+1;
     }
 
+    private void addSetupError(Error error){
+        setupErrors.addError(error);
+        aborted = factory.getErrorHandler().handleErrors(setupErrors);
+    }
+
     public ConfigLoader fromFile(File file) {
         return fromFile(file, nextPriority());
     }
 
     public ConfigLoader fromFile(File file, int priority) {
         if (file == null) {
-            this.setupErrors.addError(new Error(52, "File cannot be null"));
+            addSetupError(new Error(52, "File cannot be null"));
             return this;
         }
         return fromSource(file.toPath(), priority);
@@ -49,12 +55,12 @@ public class ConfigLoader {
 
     public ConfigLoader fromResource(String resource, int priority) {
         if (resource == null || resource.isBlank()) {
-            this.setupErrors.addError(new Error(53, "Resource path cannot be null or blank"));
+            addSetupError(new Error(53, "Resource path cannot be null or blank"));
             return this;
         }
         URL url = ConfigLoader.class.getResource(resource);
         if (url == null) {
-            this.setupErrors.addError(new Error(54, "Resource not found: " + resource));
+            addSetupError(new Error(54, "Resource not found: " + resource));
             return this;
         }
         return fromSource(url, priority);
@@ -66,7 +72,7 @@ public class ConfigLoader {
 
     public ConfigLoader fromClasspath(String resourcePath, int priority) {
         if (resourcePath == null || resourcePath.isBlank()) {
-            this.setupErrors.addError(new Error(55, "Classpath resource cannot be null or blank"));
+            addSetupError(new Error(55, "Classpath resource cannot be null or blank"));
             return this;
         }
         String normalized = resourcePath.startsWith("/") ? resourcePath.substring(1) : resourcePath;
@@ -74,7 +80,7 @@ public class ConfigLoader {
                 .orElse(ConfigLoader.class.getClassLoader());
         URL url = cl.getResource(normalized);
         if (url == null) {
-            this.setupErrors.addError(new Error(56, "Classpath resource not found: " + resourcePath));
+            addSetupError(new Error(56, "Classpath resource not found: " + resourcePath));
             return this;
         }
         return fromSource(url, priority);
@@ -86,13 +92,13 @@ public class ConfigLoader {
 
     public ConfigLoader fromSource(URL url, int priority) {
         if (url == null) {
-            this.setupErrors.addError(new Error(51, "URL cannot be null"));
+            addSetupError(new Error(51, "URL cannot be null"));
             return this;
         }
         try {
             return fromSource(Path.of(url.toURI()), priority);
         } catch (URISyntaxException e) {
-            this.setupErrors.addError(new Error(500, "Error while transforming URL to Path", e));
+            addSetupError(new Error(500, "Error while transforming URL to Path", e));
             return this;
         }
     }
@@ -103,7 +109,7 @@ public class ConfigLoader {
 
     public ConfigLoader fromSource(int priority, String path, String... more) {
         if (path == null) {
-            this.setupErrors.addError(new Error(57, "Path string cannot be null"));
+            addSetupError(new Error(57, "Path string cannot be null"));
             return this;
         }
         return fromSource(Path.of(path, more), priority);
@@ -115,14 +121,14 @@ public class ConfigLoader {
 
     public ConfigLoader fromSource(Path path, int priority) {
         if (path == null) {
-            this.setupErrors.addError(new Error(58, "Path cannot be null"));
+            addSetupError(new Error(58, "Path cannot be null"));
             return this;
         }
         return fromSource(new Source(path, priority));
     }
 
     public ConfigLoader fromSource(Source source){
-        if(source == null) this.setupErrors.addError(new Error(50, "Source cannot be null"));
+        if(source == null) addSetupError(new Error(50, "Source cannot be null"));
         this.sources.add(source);
         return this;
     }
@@ -137,33 +143,30 @@ public class ConfigLoader {
 
     public <T> T load(Class<T> toCreate){
         Result<T> result = loadResult(toCreate);
-        if(result.hadErrors()) this.factory.getErrorHandler().handleErrors(result.getErrors());
         return result.getResult();
     }
 
     public <T> Result<T> loadResult(Class<T> toCreate){
 
-        ChangeableResult<T> totalResult = new ChangeableResult<>();
-        totalResult.collectErrors(setupErrors);
+        if(aborted) return Result.of(7, "ConfigLoader got aborted while setup");
 
         List<FieldProperties> fieldSpecs = this.factory.getExtractor().extractFieldSpecs(toCreate);
         List<KeyProperties> keys = fieldsToKeys(fieldSpecs);
 
         Result<Map<Source, ObjectNode>> parseResult = parseSources(keys);
-        if(parseResult.hadErrors()){
-            totalResult.collectErrors(parseResult);
+        if(parseResult.hadErrors() && this.factory.getErrorHandler().handleErrors(parseResult)){
+            return Result.of(6, "ConfigLoader got aborted");
         }
         if(!parseResult.hasResult() || parseResult.getResult().isEmpty()) {
-            return totalResult; // nothing to process
+            return Result.of(8, "ParseResult is null or empty"); // nothing to process
         }
 
         ObjectNode objectNode = mergeObjectNodes(parseResult.getResult());
         Result<T> result = this.factory.getInitiator().initiate(toCreate, fieldSpecs, objectNode);
 
-        if(result.hadErrors()){
-            totalResult.collectErrors(result);
+        if(result.hadErrors() && this.factory.getErrorHandler().handleErrors(result)){
+            return Result.of(6, "ConfigLoader got aborted");
         }
-        totalResult.setResult(result.getResult());
         return result;
     }
 
@@ -208,8 +211,8 @@ public class ConfigLoader {
         Result<Map<Source, ObjectNode>> totalResult = new Result<>(new HashMap<>());
         for (Source source : this.sources) {
             Result<ObjectNode> parsingResult = parse(source, keyProperties);
-            if(parsingResult.hadErrors()) totalResult.collectErrors(parsingResult);
-            else totalResult.getResult().put(source, parsingResult.getResult());
+            if(parsingResult.hadErrors()) totalResult.collectErrors("Parsing " + source, parsingResult);
+            totalResult.getResult().put(source, parsingResult.getResult());
         }
         return totalResult;
     }
