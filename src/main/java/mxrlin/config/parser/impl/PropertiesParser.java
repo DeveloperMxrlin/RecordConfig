@@ -6,6 +6,7 @@ import mxrlin.config.error.Error;
 import mxrlin.config.error.Result;
 import mxrlin.config.namemaps.NameMaps;
 import mxrlin.config.parser.*;
+import mxrlin.config.reflection.FieldProperties;
 import mxrlin.config.tree.ObjectNode;
 import mxrlin.config.tree.ValueNode;
 
@@ -21,7 +22,7 @@ public class PropertiesParser extends AbstractParser {
     private final NameMaps DEFAULT_NAME_MAP = NameMaps.DOTCASE;
 
     @Override
-    public Result<ObjectNode> parseReader(BufferedReader reader, List<KeyProperties> keyProperties, NameMaps nameMap) {
+    public Result<ObjectNode> parseReader(BufferedReader reader, List<FieldProperties> fieldProperties, NameMaps nameMap) {
         if (reader == null) {
             return new Result<>(new Error(1, "Reader cannot be null"));
         }
@@ -48,17 +49,18 @@ public class PropertiesParser extends AbstractParser {
 
                 attachNode(root, segments, leaf);
 
-                if(keyProperties != null && !keyProperties.isEmpty()){
+                if(fieldProperties != null && !fieldProperties.isEmpty()){
                     ParsedKey leafKey = leaf.toParsedKey();
-                    KeyProperties matched = findKeyProperties(keyProperties, leafKey);
-                    if(matched != null && matched.getTargetType() != null){
+                    FieldProperties matched = findKeyProperties(fieldProperties, leafKey);
+
+                    if(matched != null && matched.getType() != null){
                         try{
-                            Class<?> targetType = matched.getTargetType();
+                            Class<?> targetType = matched.getType();
                             Object convert = ParsedObject.convert(value, targetType);
                             leaf = new ValueNode(leaf.getParent(), leafName, convert);
                             attachNode(root, segments, leaf);
                         }catch (ConvertionException e){
-                            result.addError(new Error(103, "Couldn't convert '" + value + "' to " + matched.getTargetType()));
+                            result.addError(new Error(103, "Couldn't convert '" + value + "' to " + matched.getType()));
                         }
                     }
                 }
@@ -72,8 +74,8 @@ public class PropertiesParser extends AbstractParser {
         return result;
     }
 
-    private KeyProperties findKeyProperties(List<KeyProperties> list, ParsedKey targetKey) {
-        for (KeyProperties entry : list) {
+    private FieldProperties findKeyProperties(List<FieldProperties> list, ParsedKey targetKey) {
+        for (FieldProperties entry : list) {
             if (targetKey.equals(entry)) {
                 return entry;
             }

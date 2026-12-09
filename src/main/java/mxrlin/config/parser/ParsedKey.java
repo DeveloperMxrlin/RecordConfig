@@ -20,14 +20,6 @@ public class ParsedKey {
         return key;
     }
 
-    public boolean hasMoreInformation(){
-        return this instanceof KeyProperties;
-    }
-
-    public KeyProperties asPreParsedKey(){
-        return (KeyProperties) this;
-    }
-
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;

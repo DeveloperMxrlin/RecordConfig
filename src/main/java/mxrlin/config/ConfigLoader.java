@@ -3,14 +3,11 @@ package mxrlin.config;
 import mxrlin.config.error.ChangeableResult;
 import mxrlin.config.error.Error;
 import mxrlin.config.error.Result;
-import mxrlin.config.parser.KeyProperties;
-import mxrlin.config.parser.ParsedKey;
 import mxrlin.config.reflection.FieldProperties;
 import mxrlin.config.tree.ArrayNode;
 import mxrlin.config.tree.ConfigNode;
 import mxrlin.config.tree.ObjectNode;
 import mxrlin.config.tree.ValueNode;
-import mxrlin.config.validation.validator.ValidationException;
 import mxrlin.config.validation.validator.Validator;
 
 import java.io.File;
@@ -156,9 +153,8 @@ public class ConfigLoader {
         if(aborted) return Result.of(7, "ConfigLoader got aborted while setup");
 
         List<FieldProperties> fieldSpecs = this.factory.getExtractor().extractFieldSpecs(toCreate);
-        List<KeyProperties> keys = fieldsToKeys(fieldSpecs);
 
-        Result<Map<Source, ObjectNode>> parseResult = parseSources(keys);
+        Result<Map<Source, ObjectNode>> parseResult = parseSources(fieldSpecs);
         if(parseResult.hadErrors() && this.factory.getErrorHandler().handleErrors(parseResult)){
             return Result.of(6, "ConfigLoader got aborted");
         }
@@ -182,6 +178,8 @@ public class ConfigLoader {
 
             ConfigNode newObjectNode = validationResult.getResult();
             ConfigNode parent = objectNode.getParent();
+
+            if(newObjectNode == null) newObjectNode = new ValueNode(parent, objectNode.getSegment(), null);
 
             if(parent instanceof ObjectNode parentObj && objectNode.getSegment() != null){
                 parentObj.put(objectNode.getSegment(), newObjectNode);
@@ -218,7 +216,7 @@ public class ConfigLoader {
     }
 
     @SuppressWarnings("unchecked")
-    private <A extends Annotation> Result<ConfigNode> invokeValidator(Validator<A> validator, ConfigNode current, FieldProperties fieldProperties, Annotation annotation) throws ValidationException {
+    private <A extends Annotation> Result<ConfigNode> invokeValidator(Validator<A> validator, ConfigNode current, FieldProperties fieldProperties, Annotation annotation){
         return validator.validate(current, fieldProperties, (A) annotation);
     }
 
@@ -346,29 +344,18 @@ public class ConfigLoader {
         }
     }
 
-    public Result<Map<Source, ObjectNode>> parseSources(List<KeyProperties> keyProperties){
+    public Result<Map<Source, ObjectNode>> parseSources(List<FieldProperties> fieldProperties){
         Result<Map<Source, ObjectNode>> totalResult = new Result<>(new HashMap<>());
         for (Source source : this.sources) {
-            Result<ObjectNode> parsingResult = parse(source, keyProperties);
+            Result<ObjectNode> parsingResult = parse(source, fieldProperties);
             if(parsingResult.hadErrors()) totalResult.collectErrors("Parsing " + source, parsingResult);
             totalResult.getResult().put(source, parsingResult.getResult());
         }
         return totalResult;
     }
 
-    private Result<ObjectNode> parse(Source source, List<KeyProperties> keyProperties){
-        return this.factory.parseSimple(source, keyProperties);
+    private Result<ObjectNode> parse(Source source, List<FieldProperties> fieldProperties){
+        return this.factory.parseSimple(source, fieldProperties);
     }
 
-    private List<KeyProperties> fieldsToKeys(List<FieldProperties> fieldSpecs){
-        List<KeyProperties> key = new ArrayList<>();
-        for (FieldProperties fieldSpec : fieldSpecs) {
-            key.add(new KeyProperties(fieldSpecToKey(fieldSpec), fieldSpec.getType(), fieldSpec.getAnnotations().toArray(new Annotation[0])));
-        }
-        return key;
-    }
-
-    public String[] fieldSpecToKey(FieldProperties spec){
-        return spec.getKey();
-    }
 }

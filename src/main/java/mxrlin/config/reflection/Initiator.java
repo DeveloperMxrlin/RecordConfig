@@ -86,29 +86,29 @@ public class Initiator {
             for (int i = 0; i < components.length; i++) { // go through every needed component of record
 
                 RecordComponent component = components[i];
+                Object object = ParsedObject.defaultValueFor(component.getType());
                 try{
                     paramTypes[i] = component.getType();
 
                     FieldProperties spec = specByName.get(component.getName());
 
-                    if(spec == null){ // if component not in properties skip (set it null)
-                        args[i] = ParsedObject.defaultValueFor(component.getType());
-                    }else{
+                    if(spec != null){
 
                         ConfigNode node = objectNode.find(spec);
-                        Object object;
                         if(node instanceof ValueNode valueNode){
-                            object = valueNode.getParsedObject().as(spec.getType());
+                            if(valueNode.getParsedObject() != null) object = valueNode.getParsedObject().as(spec.getType());
                         }else if(node instanceof ArrayNode arrayNode){
                             object = arrayNode.toObject(spec.getType());
-                        } else object = ParsedObject.defaultValueFor(component.getType());
+                        }
 
-                        args[i] = object;
                     }
                 }catch (Exception e){
                     result.addError(new Error(151, e.getClass().getName() +
-                            " while instantiating record class " + clazz.getName() + " while setting field '" + component.getName() + "'", e));
+                            " while instantiating record class '" + clazz.getName() + "' while setting field '" + component.getName() + "'", e));
                 }
+
+                args[i] = object;
+
             }
 
             Constructor<T> canonicalConstructor = clazz.getDeclaredConstructor(paramTypes);

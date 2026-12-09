@@ -2,12 +2,11 @@ package mxrlin.config;
 
 import mxrlin.config.error.ErrorHandler;
 import mxrlin.config.error.Result;
+import mxrlin.config.reflection.FieldProperties;
 import mxrlin.config.registry.EditableRegistry;
 import mxrlin.config.registry.Registry;
 import mxrlin.config.namemaps.NameMaps;
 import mxrlin.config.parser.AbstractParser;
-import mxrlin.config.parser.KeyProperties;
-import mxrlin.config.parser.ParseRegistry;
 import mxrlin.config.parser.impl.PropertiesParser;
 import mxrlin.config.parser.impl.json.JsonParser;
 import mxrlin.config.parser.impl.yaml.YamlParser;
@@ -15,7 +14,6 @@ import mxrlin.config.reflection.Extractor;
 import mxrlin.config.reflection.Initiator;
 import mxrlin.config.tree.ObjectNode;
 import mxrlin.config.validation.*;
-import mxrlin.config.validation.validator.ValidationRegistry;
 import mxrlin.config.validation.validator.Validator;
 
 import java.lang.annotation.Annotation;
@@ -134,10 +132,10 @@ public class RecordConfigFactory {
         this.extractor = new Extractor(this);
     }
 
-    public Result<ObjectNode> parseSimple(Source source, List<KeyProperties> keyProperties){
+    public Result<ObjectNode> parseSimple(Source source, List<FieldProperties> fieldProperties){
         AbstractParser parser = this.parseRegistry.get(source.getFileExt());
         if(parser == null) return Result.of(2, "Parser of file type " + source.getFileExt() + " not found");
-        return parser.parse(source, keyProperties);
+        return parser.parse(source, fieldProperties);
     }
 
     public ConfigLoader newLoader(){

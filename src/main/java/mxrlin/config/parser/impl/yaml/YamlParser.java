@@ -4,8 +4,8 @@ import mxrlin.config.error.ChangeableResult;
 import mxrlin.config.error.Error;
 import mxrlin.config.error.Result;
 import mxrlin.config.namemaps.NameMaps;
-import mxrlin.config.parser.KeyProperties;
 import mxrlin.config.parser.AbstractParser;
+import mxrlin.config.reflection.FieldProperties;
 import mxrlin.config.tree.ConfigNode;
 import mxrlin.config.tree.ObjectNode;
 
@@ -19,7 +19,7 @@ public class YamlParser extends AbstractParser {
     private static final NameMaps DEFAULT_NAME_MAP = NameMaps.KEBABCASE;
 
     @Override
-    public Result<ObjectNode> parseReader(BufferedReader reader, List<KeyProperties> keyProperties, NameMaps nameMap) {
+    public Result<ObjectNode> parseReader(BufferedReader reader, List<FieldProperties> fieldProperties, NameMaps nameMap) {
         if (reader == null) {
             return new Result<>(new Error(1, "Reader cannot be null"));
         }
@@ -34,7 +34,7 @@ public class YamlParser extends AbstractParser {
                 return result;
             }
 
-            YamlLineParser lineParser = new YamlLineParser(lines, effectiveMap, keyProperties, result);
+            YamlLineParser lineParser = new YamlLineParser(lines, effectiveMap, fieldProperties, result);
             ConfigNode parsedRoot = lineParser.parseRoot();
 
             if (parsedRoot == null) {
