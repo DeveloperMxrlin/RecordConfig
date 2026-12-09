@@ -1,10 +1,9 @@
 package mxrlin.config;
 
+import mxrlin.config.error.Result;
 import org.junit.jupiter.api.Test;
 
-import java.net.URISyntaxException;
-import java.nio.file.Path;
-import java.util.Arrays;
+import java.net.URL;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -90,8 +89,8 @@ public class RecordConfigFactoryTest {
     @Test
     void loadYaml_ifRegisteredInParseRegistry() {
         var factory = RecordConfigFactory.getDefaultFactory();
-        if (RecordConfigTest.class.getResource("/testrecord.yml") == null
-                || factory.getParseRegistry().get("yml") == null) {
+        URL yamlUrl = RecordConfigFactoryTest.class.getResource("/testrecord.yml");
+        if (yamlUrl == null || factory.getParseRegistry().get("yml") == null) {
             return;
         }
 
@@ -109,4 +108,56 @@ public class RecordConfigFactoryTest {
         assertEquals(TestRecord.SampleMode.FAST, record.mode());
     }
 
+    @Test
+    void multipleSources_higherPriorityWinsAndLaterAddedHasHigherDefaultPriority() {
+        // Basis hat explizit niedrige Priorität (1), Override-Source hat höhere Priorität (10)
+        TestRecord record = RecordConfigFactory.getDefaultFactory().newLoader()
+                .fromResource("/testrecord.properties", 1)
+                .fromResource("/testrecord-override-high.properties", 10)
+                .load(TestRecord.class);
+
+        assertNotNull(record);
+        assertEquals("High Priority Text", record.text(), "Higher priority source should override text");
+        assertEquals(9, record.number(), "Higher priority source should override number");
+        assertEquals("/override/high/path", record.multiplePathsDeep(), "Higher priority source should override nested path");
+        // Nicht in der High-Priority-Datei enthaltene Felder bleiben aus der niedrigeren Source erhalten
+        assertTrue(record.active());
+        assertEquals("dev", record.environment());
+        assertArrayEquals(new int[]{8080, 8443, 9090}, record.ports());
+        assertEquals(TestRecord.SampleMode.FAST, record.mode());
+    }
+
+    @Test
+    void multipleSources_orderIndependentOfRegistrationOrderWhenExplicitPrioritiesSet() {
+        // Selbst wenn die hohe Priorität zuerst registriert wird, muss Priority 10 gewinnen
+        TestRecord record = RecordConfigFactory.getDefaultFactory().newLoader()
+                .fromResource("/testrecord-override-high.properties", 10)
+                .fromResource("/testrecord.properties", 1)
+                .load(TestRecord.class);
+
+        assertNotNull(record);
+        assertEquals("High Priority Text", record.text());
+        assertEquals(9, record.number());
+        assertEquals("/override/high/path", record.multiplePathsDeep());
+    }
+
+    @Test
+    void loadResult_collectsErrorsWhenRequiredFieldIsMissing() {
+        Result<TestRecord> result = RecordConfigFactory.getDefaultFactory().newLoader()
+                .fromResource("/testrecord-missing-required.properties")
+                .loadResult(TestRecord.class);
+
+        assertNotNull(result);
+        assertTrue(result.hadErrors(), "Missing @Required component 'active' should record an error");
+    }
+
+    @Test
+    void loadResult_recordsSetupErrorWhenResourceDoesNotExist() {
+        Result<TestRecord> result = RecordConfigFactory.getDefaultFactory().newLoader()
+                .fromResource("/does-not-exist-at-all.properties")
+                .loadResult(TestRecord.class);
+
+        assertNotNull(result);
+        assertTrue(result.hadErrors(), "Non-existent resource should produce a setup error");
+    }
 }

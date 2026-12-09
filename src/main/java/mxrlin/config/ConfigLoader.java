@@ -27,7 +27,7 @@ public class ConfigLoader {
     public ConfigLoader(RecordConfigFactory factory) {
         this.factory = factory;
         this.sources = new ArrayList<>();
-        this.setupErrors = new Result<>(null);
+        this.setupErrors = new Result<>("");
     }
 
     private int nextPriority(){
