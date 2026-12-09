@@ -27,6 +27,10 @@ public class ArrayNode extends ConfigNode {
         return items.get(index);
     }
 
+    public ConfigNode set(int index, ConfigNode item){
+        return items.set(index, item);
+    }
+
     public int size() {
         return items.size();
     }

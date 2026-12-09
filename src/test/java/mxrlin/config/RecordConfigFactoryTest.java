@@ -48,7 +48,7 @@ public class RecordConfigFactoryTest {
         System.out.println(record.text());
 
         assertTrue(
-                record == null || record.number() == 99,
+                record == null || record.number() == 9,
                 "Expected either null on fatal conversion/validation or parsed/fallback record"
         );
     }

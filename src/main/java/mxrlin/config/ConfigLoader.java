@@ -4,9 +4,14 @@ import mxrlin.config.error.ChangeableResult;
 import mxrlin.config.error.Error;
 import mxrlin.config.error.Result;
 import mxrlin.config.parser.KeyProperties;
+import mxrlin.config.parser.ParsedKey;
 import mxrlin.config.reflection.FieldProperties;
+import mxrlin.config.tree.ArrayNode;
 import mxrlin.config.tree.ConfigNode;
 import mxrlin.config.tree.ObjectNode;
+import mxrlin.config.tree.ValueNode;
+import mxrlin.config.validation.validator.ValidationException;
+import mxrlin.config.validation.validator.Validator;
 
 import java.io.File;
 import java.lang.annotation.Annotation;
@@ -161,13 +166,147 @@ public class ConfigLoader {
             return Result.of(8, "ParseResult is null or empty"); // nothing to process
         }
 
-        ObjectNode objectNode = mergeObjectNodes(parseResult.getResult());
-        Result<T> result = this.factory.getInitiator().initiate(toCreate, fieldSpecs, objectNode);
+        ObjectNode root = mergeObjectNodes(parseResult.getResult());
+        root = expandByNeededNullValues(root, fieldSpecs);
+
+        for (FieldProperties fieldSpec : fieldSpecs) {
+            Annotation[] annotations = fieldSpec.getAnnotations().toArray(new Annotation[0]);
+            ConfigNode objectNode = root.find(fieldSpec);
+
+            Result<ConfigNode> validationResult = validateNode(objectNode, fieldSpec, annotations);
+            if(validationResult.hadErrors() && this.factory.getErrorHandler().handleErrors(validationResult)){
+                return Result.of(6, "ConfigLoader got aborted");
+            }
+
+            if(objectNode == null) continue;
+
+            ConfigNode newObjectNode = validationResult.getResult();
+            ConfigNode parent = objectNode.getParent();
+
+            if(parent instanceof ObjectNode parentObj && objectNode.getSegment() != null){
+                parentObj.put(objectNode.getSegment(), newObjectNode);
+            }else if(parent instanceof ArrayNode parentArray && objectNode.getSegment() != null){
+                try{
+                    int index = Integer.parseInt(objectNode.getSegment());
+                    parentArray.set(index, newObjectNode);
+                }catch (NumberFormatException _){}
+            }
+
+        }
+
+        Result<T> result = this.factory.getInitiator().initiate(toCreate, fieldSpecs, root);
 
         if(result.hadErrors() && this.factory.getErrorHandler().handleErrors(result)){
             return Result.of(6, "ConfigLoader got aborted");
         }
         return result;
+    }
+
+    private Result<ConfigNode> validateNode(ConfigNode node, FieldProperties fieldProperties, Annotation[] annotations) {
+        if (annotations == null || annotations.length == 0) return new Result<>(node); // nothing to validate
+
+        ChangeableResult<ConfigNode> result = new ChangeableResult<>();
+        ConfigNode current = node;
+        for (Map.Entry<Annotation, Validator<?>> annotationValidatorEntry : getValidators(annotations)) {
+            Validator<?> validator = annotationValidatorEntry.getValue();
+            Result<ConfigNode> validationResult = invokeValidator(validator, current, fieldProperties, annotationValidatorEntry.getKey());
+            if(validationResult.hadErrors()) result.collectErrors(validator.getClass().getName(), validationResult);
+            current = validationResult.getResult();
+        }
+        result.setResult(current);
+        return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private <A extends Annotation> Result<ConfigNode> invokeValidator(Validator<A> validator, ConfigNode current, FieldProperties fieldProperties, Annotation annotation) throws ValidationException {
+        return validator.validate(current, fieldProperties, (A) annotation);
+    }
+
+    private List<Map.Entry<Annotation, Validator<?>>> getValidators(Annotation[] annotations){
+        List<Map.Entry<Annotation, Validator<?>>> entries = new ArrayList<>();
+        for (Annotation annotation : annotations) {
+            if (annotation == null) {
+                continue;
+            }
+            Validator<?> validator = this.factory.getValidationRegistry().get(annotation.annotationType());
+            if (validator != null) {
+                entries.add(Map.entry(annotation, validator));
+            }
+        }
+
+        return entries.stream()
+                .sorted(Comparator.comparingInt((Map.Entry<Annotation, Validator<?>> entry) -> entry.getValue().priority()).reversed())
+                .toList();
+    }
+
+    /**
+    if there is a field but no config path to it set it to null
+     */
+    private ObjectNode expandByNeededNullValues(ObjectNode root, List<FieldProperties> properties) {
+        if (root == null || properties == null) {
+            return root;
+        }
+
+        for (FieldProperties property : properties) {
+            if (property == null) {
+                continue;
+            }
+
+            ConfigNode node = root.find(property);
+            if (node != null) {
+                continue;
+            }
+
+            String[] keys = property.getKey();
+            if (keys == null || keys.length == 0) {
+                continue;
+            }
+
+            String leafName = keys[keys.length - 1];
+            ConfigNode parent = ensureParent(root, keys);
+
+            if (parent instanceof ObjectNode parentObj) {
+                if (!parentObj.has(leafName)) {
+                    parentObj.put(leafName, new ValueNode(parentObj, leafName, null));
+                }
+            } else if (parent instanceof ArrayNode arrayNode) {
+                String indexSegment = String.valueOf(arrayNode.size());
+                arrayNode.add(new ValueNode(arrayNode, indexSegment, null));
+            }
+        }
+
+        return root;
+    }
+
+    private ConfigNode ensureParent(ObjectNode root, String[] keys) {
+        ConfigNode current = root;
+        for (int i = 0; i < keys.length - 1; i++) {
+            String segment = keys[i];
+            if (current instanceof ObjectNode currentObj) {
+                ConfigNode next = currentObj.get(segment);
+                if (next == null) {
+                    ObjectNode created = new ObjectNode(currentObj, segment);
+                    currentObj.put(segment, created);
+                    current = created;
+                } else {
+                    current = next;
+                }
+            } else if (current instanceof ArrayNode currentArr) {
+                try {
+                    int idx = Integer.parseInt(segment);
+                    if (idx >= 0 && idx < currentArr.size()) {
+                        current = currentArr.get(idx);
+                    } else {
+                        return null;
+                    }
+                } catch (NumberFormatException e) {
+                    return null;
+                }
+            } else {
+                return null;
+            }
+        }
+        return current;
     }
 
     private ObjectNode mergeObjectNodes(Map<Source, ObjectNode> objectNodeMap){

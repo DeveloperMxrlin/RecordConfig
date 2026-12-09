@@ -111,4 +111,8 @@ public abstract class ConfigNode {
         return null;
     }
 
+    @Override
+    public String toString() {
+        return toParsedKey().toString();
+    }
 }

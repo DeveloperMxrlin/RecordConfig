@@ -2,6 +2,8 @@ package mxrlin.config.validation;
 
 import mxrlin.config.error.Result;
 import mxrlin.config.parser.ParsedObject;
+import mxrlin.config.reflection.FieldProperties;
+import mxrlin.config.tree.ConfigNode;
 import mxrlin.config.validation.validator.Validator;
 
 import java.lang.annotation.ElementType;
@@ -16,9 +18,13 @@ public @interface Required {
     class RequiredValidator implements Validator<Required> {
 
         @Override
-        public Result<ParsedObject> validate(ParsedObject parsedObject, Required annotation) {
-            if(parsedObject == null || parsedObject.get() == null) return Result.of(50, "Required: ParsedObject cannot be null");;
-            return new Result<>(parsedObject);
+        public Result<ConfigNode> validate(ConfigNode node, FieldProperties fieldProperties, Required annotation) {
+            if(node == null) return Result.of(50, "Required: ConfigNode cannot be null");
+            if(node.isValue() && node.asValue().getParsedObject() == null) return Result.of(50, "Required: ConfigNode cannot be null");
+            if(node.isArray() && fieldProperties.getType().isArray() && node.asArray().toObject(fieldProperties.getType()) == null)
+                return Result.of(50, "Required: ConfigNode cannot be null");
+
+            return new Result<>(node);
         }
     }
 
