@@ -1,16 +1,17 @@
 package mxrlin.config;
 
-import mxrlin.config.error.Result;
+import mxrlin.config.error.Error;
 
 public class ConfigLoaderException extends RuntimeException {
 
-    private Result<?> result;
+    private Error error;
 
-    public ConfigLoaderException(Result<?> result) {
-        this.result = result;
+    public ConfigLoaderException(Error error) {
+        this.error = error;
     }
 
-    public Result<?> getResult() {
-        return result;
+    public Error getError() {
+        return error;
     }
+
 }

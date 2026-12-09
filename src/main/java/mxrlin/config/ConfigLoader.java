@@ -21,13 +21,12 @@ public class ConfigLoader {
 
     private final RecordConfigFactory factory;
     private final List<Source> sources;
-    private final Result<?> setupErrors;
-    private boolean aborted = false;
+    private final Result<Void> setupErrors;
 
     public ConfigLoader(RecordConfigFactory factory) {
         this.factory = factory;
         this.sources = new ArrayList<>();
-        this.setupErrors = new Result<>("");
+        this.setupErrors = new ChangeableResult<>();
     }
 
     private int nextPriority(){
@@ -36,7 +35,6 @@ public class ConfigLoader {
 
     private void addSetupError(Error error){
         setupErrors.addError(error);
-        aborted = factory.getErrorHandler().handleErrors(setupErrors);
     }
 
     public ConfigLoader fromFile(File file) {
@@ -150,16 +148,16 @@ public class ConfigLoader {
 
     public <T> Result<T> loadResult(Class<T> toCreate){
 
-        if(aborted) return Result.of(7, "ConfigLoader got aborted while setup");
+        ChangeableResult<T> totalResult = new ChangeableResult<>();
+
+        if(handleErrors(totalResult, setupErrors, "Setup")) return totalResult;
 
         List<FieldProperties> fieldSpecs = this.factory.getExtractor().extractFieldSpecs(toCreate);
 
         Result<Map<Source, ObjectNode>> parseResult = parseSources(fieldSpecs);
-        if(parseResult.hadErrors() && this.factory.getErrorHandler().handleErrors(parseResult)){
-            return Result.of(6, "ConfigLoader got aborted");
-        }
+        if(handleErrors(totalResult, parseResult, "Parsing")) return totalResult;
         if(!parseResult.hasResult() || parseResult.getResult().isEmpty()) {
-            return Result.of(8, "ParseResult is null or empty"); // nothing to process
+            return totalResult.addError(new Error(8, "ParseResult is null or empty")); // nothing to process
         }
 
         ObjectNode root = mergeObjectNodes(parseResult.getResult());
@@ -170,9 +168,9 @@ public class ConfigLoader {
             ConfigNode objectNode = root.find(fieldSpec);
 
             Result<ConfigNode> validationResult = validateNode(objectNode, fieldSpec, annotations);
-            if(validationResult.hadErrors() && this.factory.getErrorHandler().handleErrors(validationResult)){
-                return Result.of(6, "ConfigLoader got aborted");
-            }
+            if(handleErrors(totalResult, validationResult, "Validating '"
+                    + fieldSpec.transform(this.factory.getDefaultFieldNameMap()) + "'"))
+                return totalResult;
 
             if(objectNode == null) continue;
 
@@ -192,12 +190,27 @@ public class ConfigLoader {
 
         }
 
-        Result<T> result = this.factory.getInitiator().initiate(toCreate, fieldSpecs, root);
+        Result<T> initiationResult = this.factory.getInitiator().initiate(toCreate, fieldSpecs, root);
 
-        if(result.hadErrors() && this.factory.getErrorHandler().handleErrors(result)){
-            return Result.of(6, "ConfigLoader got aborted");
+        if(handleErrors(totalResult, initiationResult, "Initiation")) return totalResult;
+
+        totalResult.setResult(initiationResult.getResult());
+        return totalResult;
+    }
+
+    private boolean handleErrors(Result<?> totalResult, Result<?> subResult, String subPrefix){
+
+        if(!subResult.hadErrors()) return false;
+
+        totalResult.collectErrors(subPrefix, subResult);
+        boolean abort = false;
+        for (Error error : totalResult.getErrors()) {
+            if(!error.isHandled()){
+                error.markHandled();
+                if(this.factory.getErrorHandler().handleError(error)) abort = true;
+            }
         }
-        return result;
+        return abort;
     }
 
     private Result<ConfigNode> validateNode(ConfigNode node, FieldProperties fieldProperties, Annotation[] annotations) {

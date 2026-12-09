@@ -10,28 +10,24 @@ public interface ErrorHandler {
     false to continue
     true to abort
      */
-    boolean handleErrors(Result<?> result);
+    boolean handleError(Error error);
 
-    ErrorHandler LOG_AND_ABORT = result -> {
-        for (Error error : result.getErrors()) {
+    ErrorHandler LOG_AND_ABORT = error -> {
             System.err.println("Error {" + error.getCode() + "}: " + error.getMessage() +
                     (error.hasException() ? ", with exception message '" + error.getException().getMessage() + "'" : ""));
-        }
-        return !result.hadErrors();
+        return true;
     };
 
-    ErrorHandler LOG_AND_CONTINUE = result -> {
-        for (Error error : result.getErrors()) {
+    ErrorHandler LOG_AND_CONTINUE = error -> {
             System.err.println("Error {" + error.getCode() + "}: " + error.getMessage() +
                     (error.hasException() ? ", with exception message '" + error.getException().getMessage() + "'" : ""));
-        }
         return false;
     };
 
-    ErrorHandler SILENT_ABORT = result -> !result.hadErrors();
+    ErrorHandler SILENT_ABORT = _ -> false;
 
-    ErrorHandler THROW = result -> {
-        throw new ConfigLoaderException(result);
+    ErrorHandler THROW = error -> {
+        throw new ConfigLoaderException(error);
     };
 
 }
