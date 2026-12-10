@@ -2,6 +2,8 @@ package mxrlin.config.validation;
 
 import mxrlin.config.error.Result;
 import mxrlin.config.parser.ParsedObject;
+import mxrlin.config.reflection.FieldProperties;
+import mxrlin.config.tree.ConfigNode;
 import mxrlin.config.validation.validator.Validator;
 
 import java.lang.annotation.ElementType;
@@ -16,12 +18,15 @@ public @interface NotBlank {
     class NotBlankValidator implements Validator<NotBlank> {
 
         @Override
-        public Result<ParsedObject> validate(ParsedObject parsedObject, NotBlank annotation) {
-            if(parsedObject == null) return Result.of(50, "NotBlankValidator: ParsedObject cannot be null");;
-            if(parsedObject.get() == null) return Result.of(50, "NotBlankValidator: ParsedObject cannot be null");;
-            if(parsedObject.getString().isBlank()) return Result.of(53, parsedObject + " must not be blank");
+        public Result<ConfigNode> validate(ConfigNode node, FieldProperties fieldProperties, NotBlank annotation) {
 
-            return new Result<>(parsedObject);
+            if(node == null) return Result.of(50, "NotBlankValidator: ConfigNode cannot be null");
+            if(node.isValue() && node.asValue().get() == null) return Result.of(50, "NotBlankValidator: ConfigNode cannot be null");
+            if(node.isArray() && fieldProperties.getType().isArray() && node.asArray().toObject(fieldProperties.getType()) == null) return Result.of(50, "NotBlankValidator: ConfigNode cannot be null");
+
+            if(node.isValue() && node.asValue().getString().isBlank()) return Result.of(53, node + " must not be blank");
+
+            return new Result<>(node);
         }
     }
 

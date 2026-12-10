@@ -37,8 +37,19 @@ public class Result<T> {
         return errors;
     }
 
+    public boolean hasResult(){
+        return result != null;
+    }
+
     public boolean hadErrors(){
         return !errors.isEmpty();
+    }
+
+    public Result<T> collectErrors(String prefix, Result<?> result){
+        for (Error error : result.getErrors()) {
+            this.errors.add(new Error(error.getCode(), prefix + ": " + error.getMessage(), error.getException(), error.isHandled()));
+        }
+        return this;
     }
 
 }

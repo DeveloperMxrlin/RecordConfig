@@ -4,6 +4,8 @@ import mxrlin.config.error.ChangeableResult;
 import mxrlin.config.error.Error;
 import mxrlin.config.error.Result;
 import mxrlin.config.parser.ParsedObject;
+import mxrlin.config.reflection.FieldProperties;
+import mxrlin.config.tree.ConfigNode;
 import mxrlin.config.validation.*;
 
 import java.lang.annotation.Annotation;
@@ -22,11 +24,11 @@ public class ValidationRegistry {
         validators.put(Required.class, new Required.RequiredValidator());
     }
 
-    public Result<ParsedObject> validate(ParsedObject object, Annotation[] annotations) {
-        if (annotations == null || annotations.length == 0) return new Result<>(object); // nothing to validate
+    public Result<ConfigNode> validate(ConfigNode node, FieldProperties fieldProperties, Annotation[] annotations) {
+        if (annotations == null || annotations.length == 0) return new Result<>(node); // nothing to validate
 
-        ChangeableResult<ParsedObject> result = new ChangeableResult<>();
-        ParsedObject current = object;
+        ChangeableResult<ConfigNode> result = new ChangeableResult<>();
+        ConfigNode current = node;
         for (Annotation annotation : annotations) {
             if (annotation == null) continue;
 
@@ -34,7 +36,7 @@ public class ValidationRegistry {
             if (validator == null) continue;
 
             try{
-                current = invokeValidator(validator, current, annotation);
+                current = invokeValidator(validator, current, fieldProperties, annotation);
             }catch (ValidationException e){
                 for (Error error : e.getResult().getErrors()) {
                     result.addError(error);
@@ -51,8 +53,8 @@ public class ValidationRegistry {
     }
 
     @SuppressWarnings("unchecked")
-    private <A extends Annotation> ParsedObject invokeValidator(Validator<A> validator, ParsedObject current, Annotation annotation) throws ValidationException {
-        Result<ParsedObject> result = validator.validate(current, (A) annotation);
+    private <A extends Annotation> ConfigNode invokeValidator(Validator<A> validator, ConfigNode current, FieldProperties fieldProperties, Annotation annotation) throws ValidationException {
+        Result<ConfigNode> result = validator.validate(current, fieldProperties, (A) annotation);
         if(result.hadErrors()) throw new ValidationException(result);
 
         return result.getResult();

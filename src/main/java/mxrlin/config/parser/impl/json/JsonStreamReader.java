@@ -4,9 +4,9 @@ import mxrlin.config.error.ChangeableResult;
 import mxrlin.config.error.ConvertionException;
 import mxrlin.config.error.Error;
 import mxrlin.config.namemaps.NameMaps;
-import mxrlin.config.parser.KeyProperties;
 import mxrlin.config.parser.ParsedKey;
 import mxrlin.config.parser.ParsedObject;
+import mxrlin.config.reflection.FieldProperties;
 import mxrlin.config.tree.ArrayNode;
 import mxrlin.config.tree.ConfigNode;
 import mxrlin.config.tree.ObjectNode;
@@ -19,7 +19,7 @@ import java.util.List;
 class JsonStreamReader {
     private final Reader reader;
     private final NameMaps nameMap;
-    private final List<KeyProperties> keyProperties;
+    private final List<FieldProperties> fieldProperties;
     private final ChangeableResult<ObjectNode> result;
 
     private int currentChar;
@@ -29,12 +29,12 @@ class JsonStreamReader {
     JsonStreamReader(
             Reader reader,
             NameMaps nameMap,
-            List<KeyProperties> keyProperties,
+            List<FieldProperties> keyProperties,
             ChangeableResult<ObjectNode> result
     ) throws IOException {
         this.reader = reader;
         this.nameMap = nameMap;
-        this.keyProperties = keyProperties;
+        this.fieldProperties = keyProperties;
         this.result = result;
         advance();
     }
@@ -149,11 +149,11 @@ class JsonStreamReader {
     private ValueNode createValueNode(ConfigNode parent, String segment, Object rawValue) {
         ValueNode leaf = new ValueNode(parent, segment, rawValue);
 
-        if (keyProperties != null && !keyProperties.isEmpty()) {
+        if (fieldProperties != null && !fieldProperties.isEmpty()) {
             ParsedKey leafKey = leaf.toParsedKey(nameMap);
-            KeyProperties matched = findKeyProperties(keyProperties, leafKey);
-            if (matched != null && matched.getTargetType() != null) {
-                Class<?> targetType = matched.getTargetType();
+            FieldProperties matched = findKeyProperties(fieldProperties, leafKey);
+            if (matched != null && matched.getType() != null) {
+                Class<?> targetType = matched.getType();
                 try {
                     Object converted = convertScalar(rawValue, targetType);
                     return new ValueNode(parent, segment, converted);
@@ -182,9 +182,9 @@ class JsonStreamReader {
         return ParsedObject.convert(String.valueOf(rawValue), targetType);
     }
 
-    private KeyProperties findKeyProperties(List<KeyProperties> list, ParsedKey targetKey) {
-        for (KeyProperties entry : list) {
-            if (entry != null && targetKey.equals(entry.getKey())) {
+    private FieldProperties findKeyProperties(List<FieldProperties> list, ParsedKey targetKey) {
+        for (FieldProperties entry : list) {
+            if (targetKey.equals(entry)) {
                 return entry;
             }
         }

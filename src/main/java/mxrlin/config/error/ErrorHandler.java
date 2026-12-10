@@ -1,31 +1,33 @@
 package mxrlin.config.error;
 
+import mxrlin.config.ConfigLoaderException;
+
 import java.util.List;
 
 public interface ErrorHandler {
 
-    /**
-     * true if abort
+    /*
+    false to continue
+    true to abort
      */
-    boolean handleErrors(List<Error> errors);
+    boolean handleError(Error error);
 
-    ErrorHandler LOG_AND_ABORT = errors -> {
-        for (Error error : errors) {
+    ErrorHandler LOG_AND_ABORT = error -> {
             System.err.println("Error {" + error.getCode() + "}: " + error.getMessage() +
                     (error.hasException() ? ", with exception message '" + error.getException().getMessage() + "'" : ""));
-        }
-        return false;
-    };
-
-    ErrorHandler LOG_AND_CONTINUE = errors -> {
-        for (Error error : errors) {
-            System.err.println("Error {" + error.getCode() + "}: " + error.getMessage() +
-                    (error.hasException() ? ", with exception message '" + error.getException().getMessage() + "'" : "") +
-                    ", Continuing...");
-        }
         return true;
     };
 
+    ErrorHandler LOG_AND_CONTINUE = error -> {
+            System.err.println("Error {" + error.getCode() + "}: " + error.getMessage() +
+                    (error.hasException() ? ", with exception message '" + error.getException().getMessage() + "'" : ""));
+        return false;
+    };
+
     ErrorHandler SILENT_ABORT = _ -> false;
+
+    ErrorHandler THROW = error -> {
+        throw new ConfigLoaderException(error);
+    };
 
 }

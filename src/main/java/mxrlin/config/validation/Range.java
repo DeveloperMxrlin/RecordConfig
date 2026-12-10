@@ -2,6 +2,8 @@ package mxrlin.config.validation;
 
 import mxrlin.config.error.Result;
 import mxrlin.config.parser.ParsedObject;
+import mxrlin.config.reflection.FieldProperties;
+import mxrlin.config.tree.ConfigNode;
 import mxrlin.config.validation.validator.Validator;
 
 import java.lang.annotation.ElementType;
@@ -18,15 +20,18 @@ public @interface Range {
     class RangeValidator implements Validator<Range> {
 
         @Override
-        public Result<ParsedObject> validate(ParsedObject parsedObject, Range annotation) {
-            if(parsedObject == null) return Result.of(50, "RangeValidator: ParsedObject cannot be null");
-            if(parsedObject.get() == null) return Result.of(50, "RangeValidator: ParsedObject cannot be null");
-            if(!parsedObject.isNumber()) return Result.of(51, parsedObject + " must be a number");
+        public Result<ConfigNode> validate(ConfigNode node, FieldProperties fieldProperties, Range annotation) {
 
-            long number = parsedObject.getLong();
-            if(number < annotation.min() || number > annotation.max()) return Result.of(52, parsedObject + " is not within range [" + annotation.min() + ";" + annotation.max() + "]");
+            if(node == null) return Result.of(50, "Range: ConfigNode cannot be null");
+            if(node.isValue() && node.asValue().get() == null) return Result.of(50, "Range: ConfigNode cannot be null");
+            if(!node.isValue()) return Result.of(53, "Range: ConfigNode must be a ValueNode");
+            if(!node.asValue().getParsedObject().isNumber()) return Result.of(51, node + " must be a number");
 
-            return new Result<>(parsedObject);
+            long number = node.asValue().getLong();
+            if(number < annotation.min() || number > annotation.max())
+                return Result.of(52, node + " is not within range [" + annotation.min() + ";" + annotation.max() + "]");
+
+            return new Result<>(node);
         }
     }
 

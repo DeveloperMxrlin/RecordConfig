@@ -1,6 +1,5 @@
 package mxrlin.config.parser;
 
-import mxrlin.config.parser.impl.AbstractParser;
 import mxrlin.config.parser.impl.yaml.YamlParser;
 import mxrlin.config.parser.impl.json.JsonParser;
 import mxrlin.config.parser.impl.PropertiesParser;
