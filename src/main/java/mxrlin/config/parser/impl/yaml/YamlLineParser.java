@@ -181,7 +181,8 @@ class YamlLineParser {
                 } catch (ConvertionException e) {
                     result.addError(new Error(
                             103,
-                            "Couldn't convert '" + rawValue + "' to " + targetType
+                            "Couldn't convert '" + rawValue + "' to " + targetType,
+                            e
                     ));
                 }
             }

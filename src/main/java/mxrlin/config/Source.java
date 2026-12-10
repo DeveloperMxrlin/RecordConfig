@@ -25,7 +25,7 @@ public class Source {
             InputStream stream = Files.newInputStream(path);
             return new Result<>(stream);
         }catch (IOException e){
-            return new Result<>(new Error(200, "Stream couldn't be opened", e));
+            return new Result<>(new Error(101, "Stream couldn't be opened", e));
         }
     }
 

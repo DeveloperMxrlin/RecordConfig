@@ -60,7 +60,7 @@ public class PropertiesParser extends AbstractParser {
                             leaf = new ValueNode(leaf.getParent(), leafName, convert);
                             attachNode(root, segments, leaf);
                         }catch (ConvertionException e){
-                            result.addError(new Error(103, "Couldn't convert '" + value + "' to " + matched.getType()));
+                            result.addError(new Error(303, "Couldn't convert '" + value + "' to " + matched.getType(), e));
                         }
                     }
                 }
@@ -69,7 +69,7 @@ public class PropertiesParser extends AbstractParser {
 
             result.setResult(root);
         } catch (IOException e) {
-            result.addError(new Error(102, "An error occured while reading a line from BufferedReader", e));
+            result.addError(new Error(301, "An error occurred while reading a line from BufferedReader", e));
         }
         return result;
     }

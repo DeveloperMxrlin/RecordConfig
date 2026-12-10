@@ -1,6 +1,7 @@
 package mxrlin.config.parser;
 
 import mxrlin.config.Source;
+import mxrlin.config.error.ChangeableResult;
 import mxrlin.config.error.Error;
 import mxrlin.config.error.Result;
 import mxrlin.config.namemaps.NameMaps;
@@ -27,18 +28,19 @@ public abstract class AbstractParser {
         try(BufferedReader reader = new BufferedReader(new InputStreamReader(stream))){
             return parseReader(reader, fieldProperties, null);
         } catch (IOException e) {
-            return new Result<>(new Error(100, "An error occured while reading InputStream", e));
+            return new Result<>(new Error(300, "An error occured while reading InputStream", e));
         }
     }
 
     public Result<ObjectNode> parse(Source source, List<FieldProperties> fieldProperties){
+        ChangeableResult<ObjectNode> result = new ChangeableResult<>();
         if(source == null) return Result.of(1, "Source cannot be null");
         Result<InputStream> streamResult = source.getStream();
-        if(streamResult.hadErrors()) return Result.of(5, "An error occured while getting inputstream of source");
+        if(streamResult.hadErrors()) return result.collectErrors("Source", streamResult);
         try(InputStream stream = source.getStream().getResult()){
             return parse(stream, fieldProperties);
         } catch (Exception e) {
-            return new Result<>(new Error(100, "An error occured while reading InputStream", e));
+            return new Result<>(new Error(300, "An error occured while reading InputStream", e));
         }
     }
 
