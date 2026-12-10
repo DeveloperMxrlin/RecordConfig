@@ -3,6 +3,7 @@ package mxrlin.config;
 import mxrlin.config.error.ChangeableResult;
 import mxrlin.config.error.Error;
 import mxrlin.config.error.Result;
+import mxrlin.config.parser.AbstractParser;
 import mxrlin.config.reflection.FieldProperties;
 import mxrlin.config.tree.ArrayNode;
 import mxrlin.config.tree.ConfigNode;
@@ -368,7 +369,9 @@ public class ConfigLoader {
     }
 
     private Result<ObjectNode> parse(Source source, List<FieldProperties> fieldProperties){
-        return this.factory.parseSimple(source, fieldProperties);
+        AbstractParser parser = this.factory.getParseRegistry().get(source.getFileExt());
+        if(parser == null) return Result.of(2, "Parser of file type " + source.getFileExt() + " not found");
+        return parser.parse(source, fieldProperties);
     }
 
 }

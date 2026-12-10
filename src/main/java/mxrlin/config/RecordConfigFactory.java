@@ -132,12 +132,6 @@ public class RecordConfigFactory {
         this.extractor = new Extractor(this);
     }
 
-    public Result<ObjectNode> parseSimple(Source source, List<FieldProperties> fieldProperties){
-        AbstractParser parser = this.parseRegistry.get(source.getFileExt());
-        if(parser == null) return Result.of(2, "Parser of file type " + source.getFileExt() + " not found");
-        return parser.parse(source, fieldProperties);
-    }
-
     public ConfigLoader newLoader(){
         return new ConfigLoader(this);
     }
