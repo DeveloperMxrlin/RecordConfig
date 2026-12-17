@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config;
 
 import mxrlin.config.error.ErrorHandler;
@@ -15,7 +24,9 @@ class RecordConfigTest {
 
     private final RecordConfigFactory factory = RecordConfigFactory.getDefaultFactory();
 
-    /** Verifies loading a record from properties, including nested values, arrays, and an enum. */
+    /**
+     * Verifies loading a record from properties, including nested values, arrays, and an enum.
+     */
     @Test
     void loadsRecordFromPropertiesIncludingNestedValuesArraysAndEnum() {
         TestRecord record = factory.newLoader()
@@ -32,7 +43,9 @@ class RecordConfigTest {
         assertEquals(TestRecord.SampleMode.FAST, record.mode());
     }
 
-    /** Verifies loading a regular class and populating its fields from a properties resource. */
+    /**
+     * Verifies loading a regular class and populating its fields from a properties resource.
+     */
     @Test
     void loadsRegularClassFromProperties() {
         TestClass instance = factory.newLoader()
@@ -48,7 +61,9 @@ class RecordConfigTest {
         assertArrayEquals(new String[]{"alpha", "beta", "gamma"}, instance.getTags());
     }
 
-    /** Verifies that an omitted record value is populated from its declared default. */
+    /**
+     * Verifies that an omitted record value is populated from its declared default.
+     */
     @Test
     void appliesDefaultForOmittedValue() {
         TestRecord record = factory.newLoader()
@@ -65,7 +80,9 @@ class RecordConfigTest {
         assertEquals(TestRecord.SampleMode.SAFE, record.mode());
     }
 
-    /** Verifies that the default factory loads equivalent record data from JSON and YAML resources. */
+    /**
+     * Verifies that the default factory loads equivalent record data from JSON and YAML resources.
+     */
     @Test
     void loadsJsonAndYamlUsingTheDefaultFactory() {
         TestRecord jsonRecord = factory.newLoader()
@@ -93,7 +110,9 @@ class RecordConfigTest {
         assertEquals(TestRecord.SampleMode.FAST, yamlRecord.mode());
     }
 
-    /** Verifies that explicit source priorities win regardless of registration order and retain lower-priority values. */
+    /**
+     * Verifies that explicit source priorities win regardless of registration order and retain lower-priority values.
+     */
     @Test
     void explicitPriorityWinsRegardlessOfSourceRegistrationOrder() {
         TestRecord overrideAddedLast = factory.newLoader()
@@ -111,7 +130,9 @@ class RecordConfigTest {
         assertHighPriorityValuesAndRetainedDefaults(overrideAddedFirst);
     }
 
-    /** Verifies that the later source overrides matching values when source priorities are assigned automatically. */
+    /**
+     * Verifies that the later source overrides matching values when source priorities are assigned automatically.
+     */
     @Test
     void laterSourceWinsWhenPrioritiesAreAssignedAutomatically() {
         TestRecord record = factory.newLoader()
@@ -125,7 +146,9 @@ class RecordConfigTest {
         assertEquals("/var/lib/app/data", record.multiplePathsDeep());
     }
 
-    /** Verifies that loading reports a required-value error and aborts object creation when the value is missing. */
+    /**
+     * Verifies that loading reports a required-value error and aborts object creation when the value is missing.
+     */
     @Test
     void loadResultReportsMissingRequiredValue() {
         Result<TestRecord> result = loadWithAbortOnErrors(
@@ -134,7 +157,9 @@ class RecordConfigTest {
         assertError(result, 51);
     }
 
-    /** Verifies that loading reports a validation error when a value is outside its allowed range. */
+    /**
+     * Verifies that loading reports a validation error when a value is outside its allowed range.
+     */
     @Test
     void loadResultReportsOutOfRangeValue() {
         Result<TestRecord> result = loadWithAbortOnErrors(
@@ -143,7 +168,9 @@ class RecordConfigTest {
         assertError(result, 53);
     }
 
-    /** Verifies that loading reports an error when a property cannot be converted to its target type. */
+    /**
+     * Verifies that loading reports an error when a property cannot be converted to its target type.
+     */
     @Test
     void loadResultReportsUnconvertibleValue() {
         Result<TestRecord> result = loadWithAbortOnErrors(
@@ -152,7 +179,9 @@ class RecordConfigTest {
         assertError(result, 303);
     }
 
-    /** Verifies that blank text and an unsupported environment are both reported as validation errors. */
+    /**
+     * Verifies that blank text and an unsupported environment are both reported as validation errors.
+     */
     @Test
     void loadResultReportsBlankAndUnsupportedValues() {
         Result<TestRecord> blankTextResult = loadWithAbortOnErrors(
@@ -164,7 +193,9 @@ class RecordConfigTest {
         assertError(unsupportedEnvironmentResult, 55);
     }
 
-    /** Verifies that loading reports a setup error when the requested resource does not exist. */
+    /**
+     * Verifies that loading reports a setup error when the requested resource does not exist.
+     */
     @Test
     void loadResultReportsMissingResource() {
         Result<TestRecord> result = loadWithAbortOnErrors(

@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.namemaps;
 
 import org.junit.jupiter.api.Test;
@@ -10,7 +19,9 @@ class NameMapsTest {
 
     private static final String[] WORDS = {"hello", "world"};
 
-    /** Verifies the expected casing and separators produced by every supported name map. */
+    /**
+     * Verifies the expected casing and separators produced by every supported name map.
+     */
     @Test
     void formatsWordsAccordingToEveryNameMap() {
         Map<NameMaps, String> expectedNames = Map.of(
@@ -29,7 +40,9 @@ class NameMapsTest {
         }
     }
 
-    /** Verifies that each name map can tokenize its own formatted name back into the original words. */
+    /**
+     * Verifies that each name map can tokenize its own formatted name back into the original words.
+     */
     @Test
     void tokenizesEachMapsFormattedNameBackIntoItsWords() {
         for (NameMaps nameMap : NameMaps.values()) {
@@ -40,7 +53,9 @@ class NameMapsTest {
         }
     }
 
-    /** Verifies that tokenizer-based maps recognize delimiters, camel case, and acronyms. */
+    /**
+     * Verifies that tokenizer-based maps recognize delimiters, camel case, and acronyms.
+     */
     @Test
     void tokenizerBasedMapsSplitDelimitersCamelCaseAndAcronyms() {
         String[] expected = {"http", "server2", "port", "value"};
@@ -55,7 +70,9 @@ class NameMapsTest {
         }
     }
 
-    /** Verifies that Train-Case tokenization splits on hyphens and normalizes token casing. */
+    /**
+     * Verifies that Train-Case tokenization splits on hyphens and normalizes token casing.
+     */
     @Test
     void trainCaseSplitsOnHyphensAndNormalizesTokens() {
         assertArrayEquals(
@@ -64,7 +81,9 @@ class NameMapsTest {
         );
     }
 
-    /** Verifies that every name map formats null and empty word arrays as an empty string. */
+    /**
+     * Verifies that every name map formats null and empty word arrays as an empty string.
+     */
     @Test
     void formatsNullAndEmptyWordListsAsEmptyStrings() {
         for (NameMaps nameMap : NameMaps.values()) {

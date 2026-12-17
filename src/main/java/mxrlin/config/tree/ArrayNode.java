@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.tree;
 
 import mxrlin.config.namemaps.NameMaps;
@@ -27,7 +36,7 @@ public class ArrayNode extends ConfigNode {
         return items.get(index);
     }
 
-    public ConfigNode set(int index, ConfigNode item){
+    public ConfigNode set(int index, ConfigNode item) {
         return items.set(index, item);
     }
 
@@ -51,8 +60,8 @@ public class ArrayNode extends ConfigNode {
         return null;
     }
 
-    public Object toObject(Class<?> targetType){
-        if(items == null || items.isEmpty()) return ParsedObject.defaultValueFor(targetType);
+    public Object toObject(Class<?> targetType) {
+        if (items == null || items.isEmpty()) return ParsedObject.defaultValueFor(targetType);
 
         String[] strings = new String[items.size()];
         for (int i = 0; i < items.size(); i++) {

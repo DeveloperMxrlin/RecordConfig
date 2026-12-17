@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.reflection;
 
 import mxrlin.config.RecordConfigFactory;
@@ -21,7 +30,9 @@ class InstantiatorTest {
 
     private final RecordConfigFactory factory = RecordConfigFactory.getDefaultFactory();
 
-    /** Verifies instantiation of a record from the properties data used by the configuration loader. */
+    /**
+     * Verifies instantiation of a record from the properties data used by the configuration loader.
+     */
     @Test
     void instantiatesRecordFromPropertiesUsedByLoader() {
         List<FieldProperties> fieldSpecs = factory.getExtractor().extractFieldSpecs(TestRecord.class);
@@ -41,7 +52,9 @@ class InstantiatorTest {
         assertEquals(TestRecord.SampleMode.FAST, record.mode());
     }
 
-    /** Verifies instantiation of a regular class from the properties data used by the configuration loader. */
+    /**
+     * Verifies instantiation of a regular class from the properties data used by the configuration loader.
+     */
     @Test
     void instantiatesClassFromPropertiesUsedByLoader() {
         List<FieldProperties> fieldSpecs = factory.getExtractor().extractFieldSpecs(TestClass.class);

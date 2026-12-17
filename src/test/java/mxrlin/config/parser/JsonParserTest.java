@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.parser;
 
 import mxrlin.config.error.Result;
@@ -16,7 +25,9 @@ class JsonParserTest {
 
     private final JsonParser parser = new JsonParser();
 
-    /** Verifies parsing nested JSON objects, arrays, escaped strings, and scalar values of different types. */
+    /**
+     * Verifies parsing nested JSON objects, arrays, escaped strings, and scalar values of different types.
+     */
     @Test
     void parsesNestedObjectsArraysAndJsonScalarTypes() {
         Result<ObjectNode> result = parseResource("complex.json");
@@ -44,7 +55,9 @@ class JsonParserTest {
         assertEquals(3, items.get(5).asArray().get(0).asValue().get());
     }
 
-    /** Verifies that an empty JSON object produces an empty configuration object. */
+    /**
+     * Verifies that an empty JSON object produces an empty configuration object.
+     */
     @Test
     void parsesEmptyObject() {
         Result<ObjectNode> result = parseResource("empty-object.json");
@@ -54,7 +67,9 @@ class JsonParserTest {
         assertEquals(0, result.getResult().size());
     }
 
-    /** Verifies that malformed JSON syntax is reported as a parse error. */
+    /**
+     * Verifies that malformed JSON syntax is reported as a parse error.
+     */
     @Test
     void reportsMalformedJsonSyntax() {
         Result<ObjectNode> result = parseResource("malformed.json");
@@ -64,7 +79,9 @@ class JsonParserTest {
         assertTrue(result.getErrors().get(0).getMessage().contains("Invalid JSON syntax"));
     }
 
-    /** Verifies that a JSON array is rejected when the configuration root must be an object. */
+    /**
+     * Verifies that a JSON array is rejected when the configuration root must be an object.
+     */
     @Test
     void rejectsNonObjectRoot() {
         Result<ObjectNode> result = parseResource("array-root.json");
@@ -74,7 +91,9 @@ class JsonParserTest {
         assertTrue(result.getErrors().get(0).getMessage().contains("Root JSON element must be an object"));
     }
 
-    /** Verifies that parsing a null reader returns a setup error. */
+    /**
+     * Verifies that parsing a null reader returns a setup error.
+     */
     @Test
     void reportsNullReader() {
         Result<ObjectNode> result = parser.parseReader(null, null, NameMaps.CAMELCASE);

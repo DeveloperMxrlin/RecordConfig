@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.parser;
 
 import mxrlin.config.error.ConvertionException;
@@ -9,12 +18,12 @@ public class ParsedObject {
     private ParsedKey key;
     private Object value;
 
-    public ParsedObject(ParsedKey key, Object value){
+    public ParsedObject(ParsedKey key, Object value) {
         this.key = key;
         this.value = value;
     }
 
-    public ParsedObject(ParsedKey key, String value, Class<?> type){
+    public ParsedObject(ParsedKey key, String value, Class<?> type) {
         this.key = key;
         this.value = convert(value, type);
     }
@@ -23,15 +32,15 @@ public class ParsedObject {
         return key;
     }
 
-    public Object get(){
+    public Object get() {
         return value;
     }
 
-    public boolean isNumber(){
+    public boolean isNumber() {
         return value != null && value instanceof Number;
     }
 
-    public String getString(){
+    public String getString() {
         return value == null ? null : String.valueOf(value);
     }
 
@@ -219,7 +228,7 @@ public class ParsedObject {
     }
 
     public static Object convert(String raw, Class<?> targetType) {
-        try{
+        try {
 
             if (raw == null || targetType == String.class || targetType == Object.class) {
                 return raw;
@@ -280,7 +289,7 @@ public class ParsedObject {
                 Enum<?> enumVal = Enum.valueOf((Class<Enum>) targetType, raw.trim());
                 return enumVal;
             }
-        }catch (Exception e){
+        } catch (Exception e) {
             throw new ConvertionException("ConvertionException: " + e.getMessage());
         }
         throw new ConvertionException("Unsupported TargetType: " + targetType.getName());

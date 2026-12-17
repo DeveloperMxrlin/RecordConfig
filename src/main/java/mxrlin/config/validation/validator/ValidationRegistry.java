@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.validation.validator;
 
 import mxrlin.config.error.ChangeableResult;
@@ -35,9 +44,9 @@ public class ValidationRegistry {
             Validator<?> validator = getValidator(annotation);
             if (validator == null) continue;
 
-            try{
+            try {
                 current = invokeValidator(validator, current, fieldProperties, annotation);
-            }catch (ValidationException e){
+            } catch (ValidationException e) {
                 for (Error error : e.getResult().getErrors()) {
                     result.addError(error);
                 }
@@ -55,7 +64,7 @@ public class ValidationRegistry {
     @SuppressWarnings("unchecked")
     private <A extends Annotation> ConfigNode invokeValidator(Validator<A> validator, ConfigNode current, FieldProperties fieldProperties, Annotation annotation) throws ValidationException {
         Result<ConfigNode> result = validator.validate(current, fieldProperties, (A) annotation);
-        if(result.hadErrors()) throw new ValidationException(result);
+        if (result.hadErrors()) throw new ValidationException(result);
 
         return result.getResult();
     }

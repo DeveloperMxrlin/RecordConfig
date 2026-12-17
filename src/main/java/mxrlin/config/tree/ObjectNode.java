@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.tree;
 
 import mxrlin.config.namemaps.NameMaps;
@@ -33,7 +42,7 @@ public class ObjectNode extends ConfigNode {
         return children.containsKey(key);
     }
 
-    public int size(){
+    public int size() {
         return children.size();
     }
 

@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.validation;
 
 import mxrlin.config.error.Result;
@@ -15,7 +24,7 @@ import java.lang.annotation.Target;
 import java.lang.reflect.Array;
 
 @Retention(RetentionPolicy.RUNTIME)
-@Target({ElementType.RECORD_COMPONENT,ElementType.FIELD})
+@Target({ElementType.RECORD_COMPONENT, ElementType.FIELD})
 public @interface Default {
     String value() default "";
 
@@ -28,18 +37,19 @@ public @interface Default {
 
         @Override
         public Result<ConfigNode> validate(ConfigNode node, FieldProperties fieldProperties, Default def) {
-            if(node != null){
-                if(node instanceof ValueNode valueNode){
-                    if(valueNode.getParsedObject() != null && valueNode.get() != null) return new Result<>(valueNode);
-                }else if(node instanceof ArrayNode arrayNode){
-                    if(arrayNode.toObject(fieldProperties.getType()) != null) return new Result<>(arrayNode);
+            if (node != null) {
+                if (node instanceof ValueNode valueNode) {
+                    if (valueNode.getParsedObject() != null && valueNode.get() != null) return new Result<>(valueNode);
+                } else if (node instanceof ArrayNode arrayNode) {
+                    if (arrayNode.toObject(fieldProperties.getType()) != null) return new Result<>(arrayNode);
                 }
             }
 
             Class<?> targetType = fieldProperties.getType();
             Object defaultConverted = ParsedObject.convert(def.value(), targetType);
 
-            if(targetType.isArray()) return new Result<>(objectToArrayNode(node.getParent(), node.getSegment(), defaultConverted));
+            if (targetType.isArray())
+                return new Result<>(objectToArrayNode(node.getParent(), node.getSegment(), defaultConverted));
             else return new Result<>(new ValueNode(node.getParent(), node.getSegment(), defaultConverted));
         }
 

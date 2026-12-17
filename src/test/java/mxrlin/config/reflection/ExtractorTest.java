@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.reflection;
 
 import mxrlin.config.RecordConfigFactory;
@@ -17,7 +26,9 @@ class ExtractorTest {
 
     private final RecordConfigFactory factory = RecordConfigFactory.getDefaultFactory();
 
-    /** Verifies extraction of mapped field names and Java types from a regular class used by the loader. */
+    /**
+     * Verifies extraction of mapped field names and Java types from a regular class used by the loader.
+     */
     @Test
     void extractsConfigurationFieldsFromClassUsedByLoader() {
         Map<String, FieldProperties> fields = byMappedName(
@@ -31,7 +42,9 @@ class ExtractorTest {
         assertEquals(String[].class, fields.get("tags").getType());
     }
 
-    /** Verifies extraction of mapped component names and Java types from a record used by the loader. */
+    /**
+     * Verifies extraction of mapped component names and Java types from a record used by the loader.
+     */
     @Test
     void extractsRecordComponentsUsedByLoader() {
         Map<String, FieldProperties> fields = byMappedName(

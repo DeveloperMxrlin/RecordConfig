@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.error;
 
 public class Error {
@@ -38,7 +47,7 @@ public class Error {
         return exception;
     }
 
-    public boolean hasException(){
+    public boolean hasException() {
         return exception != null;
     }
 
@@ -46,7 +55,7 @@ public class Error {
         return handled;
     }
 
-    public void markHandled(){
+    public void markHandled() {
         handled = true;
     }
 }

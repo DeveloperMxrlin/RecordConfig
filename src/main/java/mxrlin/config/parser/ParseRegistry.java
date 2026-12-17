@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.parser;
 
 import mxrlin.config.parser.impl.yaml.YamlParser;
@@ -17,7 +26,7 @@ public class ParseRegistry {
         this.parserRegistry.put("yml", new YamlParser());
     }
 
-    public AbstractParser getParser(String fileExt){
+    public AbstractParser getParser(String fileExt) {
         return this.parserRegistry.get(fileExt);
     }
 

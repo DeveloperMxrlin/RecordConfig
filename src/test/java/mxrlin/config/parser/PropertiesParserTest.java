@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.parser;
 
 import mxrlin.config.RecordConfigFactory;
@@ -17,7 +26,9 @@ class PropertiesParserTest {
 
     private final PropertiesParser parser = new PropertiesParser();
 
-    /** Verifies parsing dotted keys, quoted values, whitespace, comments, and malformed lines. */
+    /**
+     * Verifies parsing dotted keys, quoted values, whitespace, comments, and malformed lines.
+     */
     @Test
     void parsesDottedKeysAndIgnoresCommentsAndMalformedLines() {
         Result<ObjectNode> result = parseResource("values.properties");
@@ -34,7 +45,9 @@ class PropertiesParserTest {
         assertFalse(root.has("ignored"));
     }
 
-    /** Verifies that property values are converted according to the supplied field types. */
+    /**
+     * Verifies that property values are converted according to the supplied field types.
+     */
     @Test
     void convertsValuesToFieldPropertyTypes() {
         List<FieldProperties> fieldProperties = List.of(
@@ -49,7 +62,9 @@ class PropertiesParserTest {
         assertEquals(true, value(result.getResult().get("feature").asObject(), "enabled").get());
     }
 
-    /** Verifies that a failed value conversion is reported while the original value remains available. */
+    /**
+     * Verifies that a failed value conversion is reported while the original value remains available.
+     */
     @Test
     void reportsConversionErrorsAndKeepsTheOriginalValue() {
         Result<ObjectNode> result = parseResource(
@@ -62,7 +77,9 @@ class PropertiesParserTest {
         assertEquals("not-a-number", value(result.getResult().get("server").asObject(), "port").get());
     }
 
-    /** Verifies that input containing only comments produces an empty object without errors. */
+    /**
+     * Verifies that input containing only comments produces an empty object without errors.
+     */
     @Test
     void returnsEmptyObjectForCommentOnlyInput() {
         Result<ObjectNode> result = parseResource("comments-only.properties");
@@ -72,7 +89,9 @@ class PropertiesParserTest {
         assertEquals(0, result.getResult().size());
     }
 
-    /** Verifies that parsing a null reader returns a setup error. */
+    /**
+     * Verifies that parsing a null reader returns a setup error.
+     */
     @Test
     void reportsNullReader() {
         Result<ObjectNode> result = parser.parseReader(null, null, null);

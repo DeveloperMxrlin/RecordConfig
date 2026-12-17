@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.parser;
 
 import mxrlin.config.Source;
@@ -24,20 +33,20 @@ public abstract class AbstractParser {
         return parse(stream, null);
     }
 
-    public Result<ObjectNode> parse(InputStream stream, List<FieldProperties> fieldProperties){
-        try(BufferedReader reader = new BufferedReader(new InputStreamReader(stream))){
+    public Result<ObjectNode> parse(InputStream stream, List<FieldProperties> fieldProperties) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream))) {
             return parseReader(reader, fieldProperties, null);
         } catch (IOException e) {
             return new Result<>(new Error(300, "An error occured while reading InputStream", e));
         }
     }
 
-    public Result<ObjectNode> parse(Source source, List<FieldProperties> fieldProperties){
+    public Result<ObjectNode> parse(Source source, List<FieldProperties> fieldProperties) {
         ChangeableResult<ObjectNode> result = new ChangeableResult<>();
-        if(source == null) return Result.of(1, "Source cannot be null");
+        if (source == null) return Result.of(1, "Source cannot be null");
         Result<InputStream> streamResult = source.getStream();
-        if(streamResult.hadErrors()) return result.collectErrors("Source", streamResult);
-        try(InputStream stream = source.getStream().getResult()){
+        if (streamResult.hadErrors()) return result.collectErrors("Source", streamResult);
+        try (InputStream stream = source.getStream().getResult()) {
             return parse(stream, fieldProperties);
         } catch (Exception e) {
             return new Result<>(new Error(300, "An error occured while reading InputStream", e));

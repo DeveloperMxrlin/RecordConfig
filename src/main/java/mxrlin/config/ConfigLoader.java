@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config;
 
 import mxrlin.config.error.ChangeableResult;
@@ -30,11 +39,11 @@ public class ConfigLoader {
         this.setupErrors = new ChangeableResult<>();
     }
 
-    private int nextPriority(){
-        return this.sources.size()+1;
+    private int nextPriority() {
+        return this.sources.size() + 1;
     }
 
-    private void addSetupError(Error error){
+    private void addSetupError(Error error) {
         setupErrors.addError(error);
     }
 
@@ -128,8 +137,8 @@ public class ConfigLoader {
         return fromSource(new Source(path, priority));
     }
 
-    public ConfigLoader fromSource(Source source){
-        if(source == null) addSetupError(new Error(10, "Source cannot be null"));
+    public ConfigLoader fromSource(Source source) {
+        if (source == null) addSetupError(new Error(10, "Source cannot be null"));
         this.sources.add(source);
         return this;
     }
@@ -142,22 +151,22 @@ public class ConfigLoader {
         return factory;
     }
 
-    public <T> T load(Class<T> toCreate){
+    public <T> T load(Class<T> toCreate) {
         Result<T> result = loadResult(toCreate);
         return result.getResult();
     }
 
-    public <T> Result<T> loadResult(Class<T> toCreate){
+    public <T> Result<T> loadResult(Class<T> toCreate) {
 
         ChangeableResult<T> totalResult = new ChangeableResult<>();
 
-        if(handleErrors(totalResult, setupErrors, "Setup")) return totalResult;
+        if (handleErrors(totalResult, setupErrors, "Setup")) return totalResult;
 
         List<FieldProperties> fieldSpecs = this.factory.getExtractor().extractFieldSpecs(toCreate);
 
         Result<Map<Source, ObjectNode>> parseResult = parseSources(fieldSpecs);
-        if(handleErrors(totalResult, parseResult, "Parsing")) return totalResult;
-        if(!parseResult.hasResult() || parseResult.getResult().isEmpty()) {
+        if (handleErrors(totalResult, parseResult, "Parsing")) return totalResult;
+        if (!parseResult.hasResult() || parseResult.getResult().isEmpty()) {
             return totalResult.addError(new Error(38, "ParseResult is null or empty")); // nothing to process
         }
 
@@ -169,46 +178,47 @@ public class ConfigLoader {
             ConfigNode objectNode = root.find(fieldSpec);
 
             Result<ConfigNode> validationResult = validateNode(objectNode, fieldSpec, annotations);
-            if(handleErrors(totalResult, validationResult, "Validating '"
+            if (handleErrors(totalResult, validationResult, "Validating '"
                     + fieldSpec.transform(this.factory.getDefaultFieldNameMap()) + "'"))
                 return totalResult;
 
-            if(objectNode == null) continue;
+            if (objectNode == null) continue;
 
             ConfigNode newObjectNode = validationResult.getResult();
             ConfigNode parent = objectNode.getParent();
 
-            if(newObjectNode == null) newObjectNode = new ValueNode(parent, objectNode.getSegment(), null);
+            if (newObjectNode == null) newObjectNode = new ValueNode(parent, objectNode.getSegment(), null);
 
-            if(parent instanceof ObjectNode parentObj && objectNode.getSegment() != null){
+            if (parent instanceof ObjectNode parentObj && objectNode.getSegment() != null) {
                 parentObj.put(objectNode.getSegment(), newObjectNode);
-            }else if(parent instanceof ArrayNode parentArray && objectNode.getSegment() != null){
-                try{
+            } else if (parent instanceof ArrayNode parentArray && objectNode.getSegment() != null) {
+                try {
                     int index = Integer.parseInt(objectNode.getSegment());
                     parentArray.set(index, newObjectNode);
-                }catch (NumberFormatException _){}
+                } catch (NumberFormatException _) {
+                }
             }
 
         }
 
         Result<T> instantiatingResult = this.factory.getInstantiator().instantiate(toCreate, fieldSpecs, root);
 
-        if(handleErrors(totalResult, instantiatingResult, "Instantiation")) return totalResult;
+        if (handleErrors(totalResult, instantiatingResult, "Instantiation")) return totalResult;
 
         totalResult.setResult(instantiatingResult.getResult());
         return totalResult;
     }
 
-    private boolean handleErrors(Result<?> totalResult, Result<?> subResult, String subPrefix){
+    private boolean handleErrors(Result<?> totalResult, Result<?> subResult, String subPrefix) {
 
-        if(!subResult.hadErrors()) return false;
+        if (!subResult.hadErrors()) return false;
 
         totalResult.collectErrors(subPrefix, subResult);
         boolean abort = false;
         for (Error error : totalResult.getErrors()) {
-            if(!error.isHandled()){
+            if (!error.isHandled()) {
                 error.markHandled();
-                if(this.factory.getErrorHandler().handleError(error)) abort = true;
+                if (this.factory.getErrorHandler().handleError(error)) abort = true;
             }
         }
         return abort;
@@ -222,7 +232,7 @@ public class ConfigLoader {
         for (Map.Entry<Annotation, Validator<?>> annotationValidatorEntry : getValidators(annotations)) {
             Validator<?> validator = annotationValidatorEntry.getValue();
             Result<ConfigNode> validationResult = invokeValidator(validator, current, fieldProperties, annotationValidatorEntry.getKey());
-            if(validationResult.hadErrors()) result.collectErrors(validator.getClass().getName(), validationResult);
+            if (validationResult.hadErrors()) result.collectErrors(validator.getClass().getName(), validationResult);
             current = validationResult.getResult();
         }
         result.setResult(current);
@@ -230,11 +240,11 @@ public class ConfigLoader {
     }
 
     @SuppressWarnings("unchecked")
-    private <A extends Annotation> Result<ConfigNode> invokeValidator(Validator<A> validator, ConfigNode current, FieldProperties fieldProperties, Annotation annotation){
+    private <A extends Annotation> Result<ConfigNode> invokeValidator(Validator<A> validator, ConfigNode current, FieldProperties fieldProperties, Annotation annotation) {
         return validator.validate(current, fieldProperties, (A) annotation);
     }
 
-    private List<Map.Entry<Annotation, Validator<?>>> getValidators(Annotation[] annotations){
+    private List<Map.Entry<Annotation, Validator<?>>> getValidators(Annotation[] annotations) {
         List<Map.Entry<Annotation, Validator<?>>> entries = new ArrayList<>();
         for (Annotation annotation : annotations) {
             if (annotation == null) {
@@ -252,7 +262,7 @@ public class ConfigLoader {
     }
 
     /**
-    if there is a field but no config path to it set it to null
+     * if there is a field but no config path to it set it to null
      */
     private ObjectNode expandByNeededNullValues(ObjectNode root, List<FieldProperties> properties) {
         if (root == null || properties == null) {
@@ -321,7 +331,7 @@ public class ConfigLoader {
         return current;
     }
 
-    private ObjectNode mergeObjectNodes(Map<Source, ObjectNode> objectNodeMap){
+    private ObjectNode mergeObjectNodes(Map<Source, ObjectNode> objectNodeMap) {
 
         ObjectNode mergedRoot = new ObjectNode();
         if (objectNodeMap == null || objectNodeMap.isEmpty()) {
@@ -358,19 +368,19 @@ public class ConfigLoader {
         }
     }
 
-    public Result<Map<Source, ObjectNode>> parseSources(List<FieldProperties> fieldProperties){
+    public Result<Map<Source, ObjectNode>> parseSources(List<FieldProperties> fieldProperties) {
         Result<Map<Source, ObjectNode>> totalResult = new Result<>(new HashMap<>());
         for (Source source : this.sources) {
             Result<ObjectNode> parsingResult = parse(source, fieldProperties);
-            if(parsingResult.hadErrors()) totalResult.collectErrors("Parsing " + source, parsingResult);
+            if (parsingResult.hadErrors()) totalResult.collectErrors("Parsing " + source, parsingResult);
             totalResult.getResult().put(source, parsingResult.getResult());
         }
         return totalResult;
     }
 
-    private Result<ObjectNode> parse(Source source, List<FieldProperties> fieldProperties){
+    private Result<ObjectNode> parse(Source source, List<FieldProperties> fieldProperties) {
         AbstractParser parser = this.factory.getParseRegistry().get(source.getFileExt());
-        if(parser == null) return Result.of(2, "Parser of file type " + source.getFileExt() + " not found");
+        if (parser == null) return Result.of(2, "Parser of file type " + source.getFileExt() + " not found");
         return parser.parse(source, fieldProperties);
     }
 

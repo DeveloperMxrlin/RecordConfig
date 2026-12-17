@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.parser;
 
 import mxrlin.config.error.Result;
@@ -17,7 +26,9 @@ class YamlParserTest {
 
     private final YamlParser parser = new YamlParser();
 
-    /** Verifies parsing YAML mappings, sequences, nested objects, and scalar values. */
+    /**
+     * Verifies parsing YAML mappings, sequences, nested objects, and scalar values.
+     */
     @Test
     void parsesMappingsSequencesAndScalarTypesFromResource() throws IOException {
         Result<ObjectNode> result = parseResource("complex.yaml");
@@ -46,7 +57,9 @@ class YamlParserTest {
         assertEquals(8080, value(firstServer, "port").get());
     }
 
-    /** Verifies that leading tabs are accepted as indentation for nested YAML mappings. */
+    /**
+     * Verifies that leading tabs are accepted as indentation for nested YAML mappings.
+     */
     @Test
     void parsesLeadingTabsAsIndentation() throws IOException {
         Result<ObjectNode> result = parseResource("tab-indentation.yaml");
@@ -55,7 +68,9 @@ class YamlParserTest {
         assertEquals("nested", value(result.getResult().get("parent").asObject(), "child").get());
     }
 
-    /** Verifies that an empty or comment-only YAML document produces an empty object. */
+    /**
+     * Verifies that an empty or comment-only YAML document produces an empty object.
+     */
     @Test
     void returnsEmptyObjectForEmptyOrCommentOnlyDocument() throws IOException {
         Result<ObjectNode> result = parseResource("empty.yaml");
@@ -65,7 +80,9 @@ class YamlParserTest {
         assertEquals(0, result.getResult().size());
     }
 
-    /** Verifies that invalid YAML indentation is reported as a parse error. */
+    /**
+     * Verifies that invalid YAML indentation is reported as a parse error.
+     */
     @Test
     void reportsInvalidIndentation() throws IOException {
         Result<ObjectNode> result = parseResource("invalid-indentation.yaml");
@@ -74,7 +91,9 @@ class YamlParserTest {
         assertEquals(304, result.getErrors().get(0).getCode());
     }
 
-    /** Verifies that a YAML sequence is rejected when the configuration root must be a mapping. */
+    /**
+     * Verifies that a YAML sequence is rejected when the configuration root must be a mapping.
+     */
     @Test
     void rejectsSequenceAsRoot() throws IOException {
         Result<ObjectNode> result = parseResource("sequence-root.yaml");
@@ -83,7 +102,9 @@ class YamlParserTest {
         assertEquals(39, result.getErrors().get(0).getCode());
     }
 
-    /** Verifies that parsing a null reader returns a setup error. */
+    /**
+     * Verifies that parsing a null reader returns a setup error.
+     */
     @Test
     void reportsNullReader() {
         Result<ObjectNode> result = parser.parseReader(null, null, NameMaps.KEBABCASE);

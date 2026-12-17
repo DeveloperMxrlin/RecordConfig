@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config;
 
 import mxrlin.config.error.ErrorHandler;
@@ -21,7 +30,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RecordConfigFactoryTest {
 
-    /** Verifies that the default factory is shared and registers the built-in parsers and validators. */
+    /**
+     * Verifies that the default factory is shared and registers the built-in parsers and validators.
+     */
     @Test
     void defaultFactoryRegistersBuiltInParsersAndValidators() {
         RecordConfigFactory factory = RecordConfigFactory.getDefaultFactory();
@@ -34,7 +45,9 @@ class RecordConfigFactoryTest {
         assertSame(factory, factory.newLoader().getFactory());
     }
 
-    /** Verifies that the builder can enable defaults and configure the field-name map and error handler. */
+    /**
+     * Verifies that the builder can enable defaults and configure the field-name map and error handler.
+     */
     @Test
     void builderCanUseDefaultsAndConfigureTheFactory() {
         RecordConfigFactory factory = RecordConfigFactory.builder()
@@ -52,7 +65,9 @@ class RecordConfigFactoryTest {
                 factory.getValidationRegistry().getRegistry().keySet());
     }
 
-    /** Verifies that a custom parser can load a resource without implicitly registering default parsers. */
+    /**
+     * Verifies that a custom parser can load a resource without implicitly registering default parsers.
+     */
     @Test
     void builderRegistersCustomParserWithoutImplicitlyAddingDefaults() {
         PropertiesParser parser = new PropertiesParser();
@@ -73,7 +88,9 @@ class RecordConfigFactoryTest {
         assertEquals("loaded by custom parser", result.getResult().label());
     }
 
-    /** Verifies that the builder rejects null values for its configuration options. */
+    /**
+     * Verifies that the builder rejects null values for its configuration options.
+     */
     @Test
     void builderRejectsNullConfigurationOptions() {
         assertThrows(NullPointerException.class,
