@@ -19,10 +19,10 @@ public @interface Required {
 
         @Override
         public Result<ConfigNode> validate(ConfigNode node, FieldProperties fieldProperties, Required annotation) {
-            if(node == null) return Result.of(50, "Required: ConfigNode cannot be null");
-            if(node.isValue() && node.asValue().getParsedObject() == null) return Result.of(50, "Required: ConfigNode cannot be null");
+            if(node == null) return Result.of(51, "Required: ConfigNode cannot be null");
+            if(node.isValue() && node.asValue().getParsedObject() == null) return Result.of(51, "Required: ConfigNode cannot be null");
             if(node.isArray() && fieldProperties.getType().isArray() && node.asArray().toObject(fieldProperties.getType()) == null)
-                return Result.of(50, "Required: ConfigNode cannot be null");
+                return Result.of(51, "Required: ConfigNode cannot be null");
 
             return new Result<>(node);
         }

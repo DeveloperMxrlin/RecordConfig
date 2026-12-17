@@ -24,12 +24,12 @@ public @interface Range {
 
             if(node == null) return Result.of(50, "Range: ConfigNode cannot be null");
             if(node.isValue() && node.asValue().get() == null) return Result.of(50, "Range: ConfigNode cannot be null");
-            if(!node.isValue()) return Result.of(53, "Range: ConfigNode must be a ValueNode");
-            if(!node.asValue().getParsedObject().isNumber()) return Result.of(51, node + " must be a number");
+            if(!node.isValue()) return Result.of(56, "Range: ConfigNode must be a ValueNode");
+            if(!node.asValue().getParsedObject().isNumber()) return Result.of(52, node + " must be a number");
 
             long number = node.asValue().getLong();
             if(number < annotation.min() || number > annotation.max())
-                return Result.of(52, node + " is not within range [" + annotation.min() + ";" + annotation.max() + "]");
+                return Result.of(53, node + " is not within range [" + annotation.min() + ";" + annotation.max() + "]");
 
             return new Result<>(node);
         }

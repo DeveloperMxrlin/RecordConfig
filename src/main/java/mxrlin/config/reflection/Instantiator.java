@@ -17,15 +17,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class Initiator {
+public class Instantiator {
 
     private final RecordConfigFactory config;
 
-    public Initiator(RecordConfigFactory recordConfig){
+    public Instantiator(RecordConfigFactory recordConfig){
         this.config = recordConfig;
     }
 
-    public <T> Result<T> initiate(Class<T> clazz, List<FieldProperties> fieldSpecs, ObjectNode node){
+    public <T> Result<T> instantiate(Class<T> clazz, List<FieldProperties> fieldSpecs, ObjectNode node){
         if(clazz.isRecord()) return instantiateRecord(clazz, fieldSpecs, node);
         else return instantiateClass(clazz, fieldSpecs, node);
     }
@@ -56,14 +56,14 @@ public class Initiator {
                     field.setAccessible(true);
                     field.set(instance, object);
                 }catch (Exception e){
-                    result.addError(new Error(151, e.getClass().getName() + " while instantiating "
+                    result.addError(new Error(700, e.getClass().getName() + " while instantiating "
                             + clazz.getName() + " while setting field '" + fieldName + "'", e));
                 }
             }
 
             result.setResult(instance);
         } catch (ReflectiveOperationException e) {
-            result.addError(new Error(152, "Couldnt create instance of " + clazz.getName(), e));
+            result.addError(new Error(701, "Couldnt create instance of " + clazz.getName(), e));
         }
         return result;
     }
@@ -101,7 +101,7 @@ public class Initiator {
 
                     }
                 }catch (Exception e){
-                    result.addError(new Error(151, e.getClass().getName() +
+                    result.addError(new Error(702, e.getClass().getName() +
                             " while instantiating record class '" + clazz.getName() + "' while setting field '" + component.getName() + "'", e));
                 }
 
@@ -114,7 +114,7 @@ public class Initiator {
             result.setResult(canonicalConstructor.newInstance(args));
 
         } catch (ReflectiveOperationException e) {
-            result.addError(new Error(150, "Cannot instantiate record class " + clazz.getName(), e));
+            result.addError(new Error(703, "Cannot instantiate record class " + clazz.getName(), e));
         }
 
         return result;

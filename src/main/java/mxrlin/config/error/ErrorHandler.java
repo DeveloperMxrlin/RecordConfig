@@ -24,7 +24,7 @@ public interface ErrorHandler {
         return false;
     };
 
-    ErrorHandler SILENT_ABORT = _ -> false;
+    ErrorHandler SILENT_ABORT = _ -> true;
 
     ErrorHandler THROW = error -> {
         throw new ConfigLoaderException(error);

@@ -24,7 +24,7 @@ public @interface OneOf {
         public Result<ConfigNode> validate(ConfigNode node, FieldProperties fieldProperties, OneOf annotation) {
             if(node == null) return Result.of(50, "OneOf: ConfigNode cannot be null");
             if(node.isValue() && node.asValue().get() == null) return Result.of(50, "OneOf: ConfigNode cannot be null");
-            if(!node.isValue()) return Result.of(53, "OneOf: ConfigNode must be a ValueNode");
+            if(!node.isValue()) return Result.of(56, "OneOf: ConfigNode must be a ValueNode");
 
             String asString = node.asValue().getString();
             for (String s : annotation.value()) {
@@ -35,7 +35,7 @@ public @interface OneOf {
                 }
             }
 
-            return Result.of(52, node + " is not one of " + Arrays.toString(annotation.value()));
+            return Result.of(55, node + " is not one of " + Arrays.toString(annotation.value()));
         }
     }
 

@@ -1,8 +1,6 @@
 package mxrlin.config;
 
 import mxrlin.config.error.ErrorHandler;
-import mxrlin.config.error.Result;
-import mxrlin.config.reflection.FieldProperties;
 import mxrlin.config.registry.EditableRegistry;
 import mxrlin.config.registry.Registry;
 import mxrlin.config.namemaps.NameMaps;
@@ -11,13 +9,11 @@ import mxrlin.config.parser.impl.PropertiesParser;
 import mxrlin.config.parser.impl.json.JsonParser;
 import mxrlin.config.parser.impl.yaml.YamlParser;
 import mxrlin.config.reflection.Extractor;
-import mxrlin.config.reflection.Initiator;
-import mxrlin.config.tree.ObjectNode;
+import mxrlin.config.reflection.Instantiator;
 import mxrlin.config.validation.*;
 import mxrlin.config.validation.validator.Validator;
 
 import java.lang.annotation.Annotation;
-import java.util.List;
 import java.util.Objects;
 
 public class RecordConfigFactory {
@@ -116,7 +112,7 @@ public class RecordConfigFactory {
 
     private final NameMaps defaultFieldNameMap;
     private final Extractor extractor;
-    private final Initiator initiator;
+    private final Instantiator instantiator;
 
     private final Registry<String, AbstractParser> parseRegistry;
     private final Registry<Class<? extends Annotation>, Validator<?>> validationRegistry;
@@ -128,7 +124,7 @@ public class RecordConfigFactory {
         this.parseRegistry = parseRegistry;
         this.validationRegistry = validationRegistry;
         this.handler = handler;
-        this.initiator = new Initiator(this);
+        this.instantiator = new Instantiator(this);
         this.extractor = new Extractor(this);
     }
 
@@ -156,7 +152,7 @@ public class RecordConfigFactory {
         return handler;
     }
 
-    public Initiator getInitiator() {
-        return initiator;
+    public Instantiator getInstantiator() {
+        return instantiator;
     }
 }

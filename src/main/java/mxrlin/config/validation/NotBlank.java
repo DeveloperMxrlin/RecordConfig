@@ -24,7 +24,7 @@ public @interface NotBlank {
             if(node.isValue() && node.asValue().get() == null) return Result.of(50, "NotBlankValidator: ConfigNode cannot be null");
             if(node.isArray() && fieldProperties.getType().isArray() && node.asArray().toObject(fieldProperties.getType()) == null) return Result.of(50, "NotBlankValidator: ConfigNode cannot be null");
 
-            if(node.isValue() && node.asValue().getString().isBlank()) return Result.of(53, node + " must not be blank");
+            if(node.isValue() && node.asValue().getString().isBlank()) return Result.of(54, node + " must not be blank");
 
             return new Result<>(node);
         }
