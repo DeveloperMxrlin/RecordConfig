@@ -1,0 +1,9 @@
+text: Yaml Service
+number: 6
+active: true
+environment: PROD
+multiple:
+  paths:
+    deep: yaml/deep/path
+ports: [5000, 5001]
+mode: FAST

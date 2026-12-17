@@ -1,0 +1,13 @@
+{
+  "text": "Json Service",
+  "number": 8,
+  "active": true,
+  "environment": "stage",
+  "multiple": {
+    "paths": {
+      "deep": "json/deep/path"
+    }
+  },
+  "ports": [3000, 3001],
+  "mode": "STRICT"
+}
