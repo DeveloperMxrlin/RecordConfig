@@ -191,7 +191,7 @@ public class ConfigLoader {
 
         }
 
-        Result<T> instantiatingResult = this.factory.getInitiator().instantiate(toCreate, fieldSpecs, root);
+        Result<T> instantiatingResult = this.factory.getInstantiator().instantiate(toCreate, fieldSpecs, root);
 
         if(handleErrors(totalResult, instantiatingResult, "Instantiation")) return totalResult;
 
