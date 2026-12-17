@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.reflection;
 
 import mxrlin.config.RecordConfigFactory;
@@ -19,7 +28,7 @@ public class FieldProperties extends ParsedKey {
         this.annotations = annotations;
     }
 
-    public FieldProperties(Field field, RecordConfigFactory factory){
+    public FieldProperties(Field field, RecordConfigFactory factory) {
         this(field.getName(), field.getType(), new ArrayList<>(List.of(field.getAnnotations())), factory);
     }
 

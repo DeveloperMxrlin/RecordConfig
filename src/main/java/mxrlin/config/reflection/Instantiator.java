@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.reflection;
 
 import mxrlin.config.RecordConfigFactory;
@@ -21,12 +30,12 @@ public class Instantiator {
 
     private final RecordConfigFactory config;
 
-    public Instantiator(RecordConfigFactory recordConfig){
+    public Instantiator(RecordConfigFactory recordConfig) {
         this.config = recordConfig;
     }
 
-    public <T> Result<T> instantiate(Class<T> clazz, List<FieldProperties> fieldSpecs, ObjectNode node){
-        if(clazz.isRecord()) return instantiateRecord(clazz, fieldSpecs, node);
+    public <T> Result<T> instantiate(Class<T> clazz, List<FieldProperties> fieldSpecs, ObjectNode node) {
+        if (clazz.isRecord()) return instantiateRecord(clazz, fieldSpecs, node);
         else return instantiateClass(clazz, fieldSpecs, node);
     }
 
@@ -44,18 +53,18 @@ public class Instantiator {
                 ConfigNode node = objectNode.find(spec);
                 String fieldName = spec.transform(this.config.getDefaultFieldNameMap());
 
-                try{
+                try {
 
-                    if(node instanceof ValueNode valueNode){
+                    if (node instanceof ValueNode valueNode) {
                         object = valueNode.getParsedObject().as(spec.getType());
-                    }else if(node instanceof ArrayNode arrayNode){
+                    } else if (node instanceof ArrayNode arrayNode) {
                         object = arrayNode.toObject(spec.getType());
                     } else continue;
 
                     Field field = clazz.getDeclaredField(fieldName);
                     field.setAccessible(true);
                     field.set(instance, object);
-                }catch (Exception e){
+                } catch (Exception e) {
                     result.addError(new Error(700, e.getClass().getName() + " while instantiating "
                             + clazz.getName() + " while setting field '" + fieldName + "'", e));
                 }
@@ -68,10 +77,10 @@ public class Instantiator {
         return result;
     }
 
-    private <T> Result<T> instantiateRecord(Class<T> clazz, List<FieldProperties> fieldProperties, ObjectNode objectNode){
+    private <T> Result<T> instantiateRecord(Class<T> clazz, List<FieldProperties> fieldProperties, ObjectNode objectNode) {
 
         ChangeableResult<T> result = new ChangeableResult<>();
-        try{
+        try {
             RecordComponent[] components = clazz.getRecordComponents();
             Class<?>[] paramTypes = new Class<?>[components.length];
             Object[] args = new Object[components.length];
@@ -85,22 +94,23 @@ public class Instantiator {
 
                 RecordComponent component = components[i];
                 Object object = ParsedObject.defaultValueFor(component.getType());
-                try{
+                try {
                     paramTypes[i] = component.getType();
 
                     FieldProperties spec = specByName.get(component.getName());
 
-                    if(spec != null){
+                    if (spec != null) {
 
                         ConfigNode node = objectNode.find(spec);
-                        if(node instanceof ValueNode valueNode){
-                            if(valueNode.getParsedObject() != null) object = valueNode.getParsedObject().as(spec.getType());
-                        }else if(node instanceof ArrayNode arrayNode){
+                        if (node instanceof ValueNode valueNode) {
+                            if (valueNode.getParsedObject() != null)
+                                object = valueNode.getParsedObject().as(spec.getType());
+                        } else if (node instanceof ArrayNode arrayNode) {
                             object = arrayNode.toObject(spec.getType());
                         }
 
                     }
-                }catch (Exception e){
+                } catch (Exception e) {
                     result.addError(new Error(702, e.getClass().getName() +
                             " while instantiating record class '" + clazz.getName() + "' while setting field '" + component.getName() + "'", e));
                 }
@@ -120,7 +130,6 @@ public class Instantiator {
         return result;
 
     }
-
 
 
 }

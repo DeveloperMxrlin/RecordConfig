@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.parser;
 
 import mxrlin.config.namemaps.NameMaps;
@@ -8,11 +17,11 @@ public class ParsedKey {
 
     private final String[] key;
 
-    public ParsedKey(String[] key){
+    public ParsedKey(String[] key) {
         this.key = key;
     }
 
-    public String transform(NameMaps nameMaps){
+    public String transform(NameMaps nameMaps) {
         return nameMaps.getInstance().toName(key);
     }
 

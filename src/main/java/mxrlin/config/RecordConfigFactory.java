@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config;
 
 import mxrlin.config.error.ErrorHandler;
@@ -46,7 +55,7 @@ public class RecordConfigFactory {
         return DEFAULT_FACTORY;
     }
 
-    public static Builder builder(){
+    public static Builder builder() {
         return new Builder();
     }
 
@@ -119,7 +128,7 @@ public class RecordConfigFactory {
     private final ErrorHandler handler;
 
     private RecordConfigFactory(NameMaps defaultFieldNameMap, Registry<String, AbstractParser> parseRegistry,
-                        Registry<Class<? extends Annotation>, Validator<?>> validationRegistry, ErrorHandler handler) {
+                                Registry<Class<? extends Annotation>, Validator<?>> validationRegistry, ErrorHandler handler) {
         this.defaultFieldNameMap = defaultFieldNameMap;
         this.parseRegistry = parseRegistry;
         this.validationRegistry = validationRegistry;
@@ -128,7 +137,7 @@ public class RecordConfigFactory {
         this.extractor = new Extractor(this);
     }
 
-    public ConfigLoader newLoader(){
+    public ConfigLoader newLoader() {
         return new ConfigLoader(this);
     }
 

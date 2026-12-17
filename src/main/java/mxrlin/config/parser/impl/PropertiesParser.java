@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 DeveloperMxrlin
+ *
+ * Licensed under the MIT License. See the LICENSE file in the project root
+ * for full license information.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 package mxrlin.config.parser.impl;
 
 import mxrlin.config.error.ChangeableResult;
@@ -49,17 +58,17 @@ public class PropertiesParser extends AbstractParser {
 
                 attachNode(root, segments, leaf);
 
-                if(fieldProperties != null && !fieldProperties.isEmpty()){
+                if (fieldProperties != null && !fieldProperties.isEmpty()) {
                     ParsedKey leafKey = leaf.toParsedKey();
                     FieldProperties matched = findKeyProperties(fieldProperties, leafKey);
 
-                    if(matched != null && matched.getType() != null){
-                        try{
+                    if (matched != null && matched.getType() != null) {
+                        try {
                             Class<?> targetType = matched.getType();
                             Object convert = ParsedObject.convert(value, targetType);
                             leaf = new ValueNode(leaf.getParent(), leafName, convert);
                             attachNode(root, segments, leaf);
-                        }catch (ConvertionException e){
+                        } catch (ConvertionException e) {
                             result.addError(new Error(303, "Couldn't convert '" + value + "' to " + matched.getType(), e));
                         }
                     }

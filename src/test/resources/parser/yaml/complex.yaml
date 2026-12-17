@@ -1,0 +1,15 @@
+# Scalars, quoted values, mappings, and both scalar and mapping sequences.
+app-name: "Test # application" # a comment outside the quotes
+enabled: true
+retries: 3
+ratio: 1.5
+empty: null
+nested:
+  user-name: 'Jane O''Reilly'
+items:
+  - alpha
+  - "beta # literal"
+  - 7
+servers:
+  - host: localhost
+    port: 8080

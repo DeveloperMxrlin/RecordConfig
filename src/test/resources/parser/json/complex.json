@@ -1,0 +1,19 @@
+{
+  "name": "Record \"Parser\"\n\u263a",
+  "count": 42,
+  "large-count": 2147483648,
+  "ratio": -12.5e2,
+  "enabled": true,
+  "missing": null,
+  "nested": {
+    "key": "value"
+  },
+  "items": [
+    1,
+    "two",
+    false,
+    null,
+    {"type": "item"},
+    [3]
+  ]
+}
