@@ -10,7 +10,6 @@
 package mxrlin.config.error;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -30,7 +29,8 @@ public class Result<T> {
 
     public Result(Error error) {
         this.result = null;
-        this.errors = Collections.singletonList(error);
+        this.errors = new ArrayList<>();
+        this.errors.add(error);
     }
 
     public T getResult() {
@@ -43,7 +43,7 @@ public class Result<T> {
     }
 
     public List<Error> getErrors() {
-        return errors;
+        return Collections.unmodifiableList(errors);
     }
 
     public boolean hasResult() {
