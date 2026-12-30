@@ -109,6 +109,18 @@ The default factory registers parsers for:
 
 Sources can be added from classpath resources, files, paths, or URLs. For example, use `fromResource(...)` for a resource or `fromFile(...)` for a file. Multiple sources can be combined; a source with a higher explicit priority takes precedence over one with a lower priority. When priorities are omitted, sources added later receive higher default priorities.
 
+### Built-in parser syntax
+
+All built-in parsers decode input as UTF-8. Malformed or unmappable UTF-8 bytes are reported as input errors instead of being silently replaced. Syntax errors use code `304` (a YAML root that is not a mapping uses code `39`) and expose 1-based `Error.getLine()` / `Error.getColumn()` positions when available; I/O errors use code `300` or `301`.
+
+The built-in parsers intentionally support documented subsets rather than claiming full compatibility with each format:
+
+- **Properties:** blank lines and lines whose first non-whitespace character is `#` are ignored. Other lines must use `key=value`; the first `=` separates the key from the value, and an empty key is invalid. Keys are trimmed and use dot-separated nesting by default. Values are trimmed, remain strings, and matching outer single or double quotes are removed. Inline comments, escapes, continuation lines, and the other separators accepted by `java.util.Properties` are not implemented. Repeated keys overwrite earlier values.
+- **JSON:** the document root must be an object. Nested objects, arrays, quoted string keys and values, JSON string escapes, numbers, booleans, and `null` are supported. Trailing content and invalid JSON syntax are errors. JSON comments and non-standard bare keys or values are not supported.
+- **YAML:** the root must be a mapping. The supported block syntax is mappings (`key: value`) and sequences (`- value` and `- key: value` with indented mapping entries), with plain or quoted scalar values, comments, and basic booleans, numbers, and nulls. Leading tabs are treated as two spaces for compatibility. Flow collections, block/multiline scalars, anchors, aliases, and tags are not supported; unsupported scalar forms and unconsumed input are errors.
+
+Blank and comment-only input is accepted by the Properties and YAML parsers and produces an empty configuration object. JSON requires a root object, so an empty document is invalid (use `{}` for an empty JSON configuration). The parsers can return a partial tree together with errors for malformed Properties lines or type-conversion failures; callers should inspect `Result.hadErrors()` before using the tree.
+
 ## Field mapping and validation
 
 Field names use camel case by default. Available mappings are camel case, Pascal case, snake case, screaming snake case, kebab case, train case, and dot case. Dot-separated keys can represent nested fields.

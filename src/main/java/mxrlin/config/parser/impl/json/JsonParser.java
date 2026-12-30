@@ -40,7 +40,7 @@ public class JsonParser extends AbstractParser {
             result.setResult(root);
             return result;
         } catch (JsonSyntaxException e) {
-            return new Result<>(new Error(304, "Invalid JSON syntax: " + e.getMessage(), e));
+            return new Result<>(new Error(304, "Invalid JSON syntax: " + e.getMessage(), e, e.getLine(), e.getColumn()));
         } catch (IOException e) {
             return new Result<>(new Error(301, "An error occurred while reading from BufferedReader", e));
         }

@@ -29,6 +29,8 @@ class YamlLineParser {
     private final List<FieldProperties> fieldProperties;
     private final ChangeableResult<ObjectNode> result;
     private int index = 0;
+    private int rootLine = -1;
+    private int rootColumn = -1;
 
     YamlLineParser(
             List<String> lines,
@@ -48,7 +50,22 @@ class YamlLineParser {
             return null;
         }
         int baseIndent = countIndent(lines.get(index));
-        return parseBlock(baseIndent, null, null);
+        rootLine = index + 1;
+        rootColumn = baseIndent + 1;
+        ConfigNode root = parseBlock(baseIndent, null, null);
+        skipEmptyAndComments();
+        if (index < lines.size()) {
+            throw syntaxError("Unexpected content after parsed YAML block");
+        }
+        return root;
+    }
+
+    int getRootLine() {
+        return rootLine;
+    }
+
+    int getRootColumn() {
+        return rootColumn;
     }
 
     private ConfigNode parseBlock(int expectedIndent, ConfigNode parent, String segment) {
@@ -71,7 +88,10 @@ class YamlLineParser {
     }
 
     private ObjectNode parseMapping(int mappingIndent, ConfigNode parent, String segment) {
-        ObjectNode mapNode = new ObjectNode(parent, segment);
+        return parseMapping(mappingIndent, new ObjectNode(parent, segment));
+    }
+
+    private ObjectNode parseMapping(int mappingIndent, ObjectNode mapNode) {
 
         while (index < lines.size()) {
             skipEmptyAndComments();
@@ -85,7 +105,7 @@ class YamlLineParser {
                 break;
             }
             if (indent > mappingIndent) {
-                throw new YamlSyntaxException("Unexpected indentation on line " + (index + 1));
+                throw syntaxError("Unexpected indentation");
             }
 
             String content = stripCommentOutsideQuotes(line.substring(indent)).trim();
@@ -95,15 +115,18 @@ class YamlLineParser {
 
             int colonIdx = findUnquotedColon(content);
             if (colonIdx <= 0) {
-                throw new YamlSyntaxException("Expected 'key: value' on line " + (index + 1) + ": " + content);
+                throw syntaxError("Expected 'key: value': " + content);
             }
 
-            String rawKey = unquote(content.substring(0, colonIdx).trim());
+            String rawKeyText = content.substring(0, colonIdx).trim();
+            validateQuotedScalar(rawKeyText, index + 1, indent + 1);
+            String rawKey = unquote(rawKeyText);
             String rest = content.substring(colonIdx + 1).trim();
+            int lineNumber = index + 1;
             index++;
 
             if (!rest.isEmpty()) {
-                Object scalar = parseScalar(rest);
+                Object scalar = parseScalar(rest, lineNumber, indent + colonIdx + 2);
                 ValueNode leaf = createValueNode(mapNode, rawKey, scalar);
                 mapNode.put(rawKey, leaf);
             } else {
@@ -141,7 +164,7 @@ class YamlLineParser {
                 break;
             }
             if (indent != seqIndent) {
-                throw new YamlSyntaxException("Invalid sequence indentation on line " + (index + 1));
+                throw syntaxError("Invalid sequence indentation");
             }
 
             String content = stripCommentOutsideQuotes(line.substring(indent)).trim();
@@ -151,12 +174,33 @@ class YamlLineParser {
 
             String afterDash = content.substring(1).trim();
             String itemSegment = String.valueOf(itemIndex++);
+            int lineNumber = index + 1;
             index++;
 
             if (!afterDash.isEmpty()) {
-                Object scalar = parseScalar(afterDash);
-                ValueNode itemNode = createValueNode(arrayNode, itemSegment, scalar);
-                arrayNode.add(itemNode);
+                int colonIdx = findUnquotedColon(afterDash);
+                if (colonIdx > 0) {
+                    ObjectNode itemNode = new ObjectNode(arrayNode, itemSegment);
+                    String rawKeyText = afterDash.substring(0, colonIdx).trim();
+                    validateQuotedScalar(rawKeyText, lineNumber, seqIndent + 3);
+                    String rawKey = unquote(rawKeyText);
+                    String rest = afterDash.substring(colonIdx + 1).trim();
+                    if (rest.isEmpty()) {
+                        itemNode.put(rawKey, new ValueNode(itemNode, rawKey, null));
+                    } else {
+                        Object scalar = parseScalar(rest, lineNumber, seqIndent + colonIdx + 4);
+                        itemNode.put(rawKey, createValueNode(itemNode, rawKey, scalar));
+                    }
+                    skipEmptyAndComments();
+                    if (index < lines.size() && countIndent(lines.get(index)) > seqIndent) {
+                        parseMapping(countIndent(lines.get(index)), itemNode);
+                    }
+                    arrayNode.add(itemNode);
+                } else {
+                    Object scalar = parseScalar(afterDash, lineNumber, seqIndent + 3);
+                    ValueNode itemNode = createValueNode(arrayNode, itemSegment, scalar);
+                    arrayNode.add(itemNode);
+                }
             } else {
                 skipEmptyAndComments();
                 if (index < lines.size() && countIndent(lines.get(index)) > seqIndent) {
@@ -222,7 +266,12 @@ class YamlLineParser {
         return null;
     }
 
-    private Object parseScalar(String raw) {
+    private Object parseScalar(String raw, int line, int column) {
+        validateQuotedScalar(raw, line, column);
+        if (raw.startsWith("[") || raw.startsWith("{") || raw.startsWith("&")
+                || raw.startsWith("*") || raw.startsWith("!") || raw.startsWith("|") || raw.startsWith(">")) {
+            throw syntaxError("Unsupported YAML scalar form", line, column);
+        }
         if ((raw.startsWith("\"") && raw.endsWith("\"") && raw.length() >= 2)
                 || (raw.startsWith("'") && raw.endsWith("'") && raw.length() >= 2)) {
             return unquote(raw);
@@ -291,6 +340,45 @@ class YamlLineParser {
             }
         }
         return -1;
+    }
+
+    private void validateQuotedScalar(String raw, int line, int column) {
+        if (raw.startsWith("\"") && (!raw.endsWith("\"") || raw.length() < 2)) {
+            throw syntaxError("Unterminated double-quoted scalar", line, column);
+        }
+        if (raw.startsWith("'") && (!raw.endsWith("'") || raw.length() < 2)) {
+            throw syntaxError("Unterminated single-quoted scalar", line, column);
+        }
+        if (raw.startsWith("\"") && raw.endsWith("\"")) {
+            for (int i = 1; i < raw.length() - 1; i++) {
+                if (raw.charAt(i) == '\\') {
+                    if (i + 1 >= raw.length() - 1 || "\"\\nt".indexOf(raw.charAt(i + 1)) < 0) {
+                        throw syntaxError("Unsupported escape in double-quoted scalar", line, column + i);
+                    }
+                    i++;
+                }
+            }
+        }
+        if (raw.startsWith("'") && raw.endsWith("'")) {
+            for (int i = 1; i < raw.length() - 1; i++) {
+                if (raw.charAt(i) == '\'' && (i + 1 >= raw.length() - 1 || raw.charAt(i + 1) != '\'')) {
+                    throw syntaxError("Single quotes inside a quoted scalar must be doubled", line, column + i);
+                }
+                if (raw.charAt(i) == '\'') {
+                    i++;
+                }
+            }
+        }
+    }
+
+    private YamlSyntaxException syntaxError(String message) {
+        int line = Math.min(index + 1, lines.size());
+        int column = index < lines.size() ? countIndent(lines.get(index)) + 1 : 1;
+        return syntaxError(message, line, column);
+    }
+
+    private YamlSyntaxException syntaxError(String message, int line, int column) {
+        return new YamlSyntaxException(message, line, column);
     }
 
     private String stripCommentOutsideQuotes(String text) {

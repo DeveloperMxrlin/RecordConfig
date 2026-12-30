@@ -40,18 +40,48 @@ public class PropertiesParser extends AbstractParser {
         NameMaps effectiveMap = nameMap != null ? nameMap : DEFAULT_NAME_MAP;
         ObjectNode root = new ObjectNode();
         String line;
+        int lineNumber = 0;
 
         try {
             while ((line = reader.readLine()) != null) {
+                lineNumber++;
                 String trimmed = line.trim();
                 if (trimmed.isEmpty() || trimmed.startsWith(COMMENT_START)) continue;
 
                 int equalIndex = trimmed.indexOf('=');
-                if (equalIndex <= 0) continue;
+                if (equalIndex < 0) {
+                    result.addError(new Error(
+                            304,
+                            "Invalid properties syntax on line " + lineNumber + ": expected '='",
+                            lineNumber,
+                            1
+                    ));
+                    continue;
+                }
 
                 String rawKey = trimmed.substring(0, equalIndex).trim();
+                if (rawKey.isEmpty()) {
+                    result.addError(new Error(
+                            304,
+                            "Invalid properties syntax on line " + lineNumber + ": key cannot be empty",
+                            lineNumber,
+                            1
+                    ));
+                    continue;
+                }
                 String[] segments = effectiveMap.getInstance().toList(rawKey);
-                String value = stripQuotes(trimmed.substring(equalIndex + 1).trim());
+                String rawValue = trimmed.substring(equalIndex + 1).trim();
+                if ((rawValue.startsWith("\"") && (rawValue.length() < 2 || !rawValue.endsWith("\"")))
+                        || (rawValue.startsWith("'") && (rawValue.length() < 2 || !rawValue.endsWith("'")))) {
+                    result.addError(new Error(
+                            304,
+                            "Invalid properties syntax on line " + lineNumber + ": quoted value is not closed",
+                            lineNumber,
+                            equalIndex + 2
+                    ));
+                    continue;
+                }
+                String value = stripQuotes(rawValue);
 
                 String leafName = segments.length > 0 ? segments[segments.length - 1] : rawKey;
                 ValueNode leaf = new ValueNode(null, leafName, value);

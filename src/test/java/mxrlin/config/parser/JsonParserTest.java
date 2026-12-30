@@ -17,7 +17,9 @@ import mxrlin.config.tree.ObjectNode;
 import mxrlin.config.tree.ValueNode;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -77,6 +79,9 @@ class JsonParserTest {
         assertTrue(result.hadErrors());
         assertEquals(304, result.getErrors().get(0).getCode());
         assertTrue(result.getErrors().get(0).getMessage().contains("Invalid JSON syntax"));
+        assertTrue(result.getErrors().get(0).hasPosition());
+        assertEquals(1, result.getErrors().get(0).getLine());
+        assertTrue(result.getErrors().get(0).getColumn() > 0);
     }
 
     /**
@@ -89,6 +94,16 @@ class JsonParserTest {
         assertTrue(result.hadErrors());
         assertEquals(304, result.getErrors().get(0).getCode());
         assertTrue(result.getErrors().get(0).getMessage().contains("Root JSON element must be an object"));
+    }
+
+    @Test
+    void parsesUtf8Strings() {
+        Result<ObjectNode> result = parser.parse(new ByteArrayInputStream(
+                "{\"message\":\"Grüße ☺\"}".getBytes(StandardCharsets.UTF_8)
+        ));
+
+        assertFalse(result.hadErrors(), result.getErrors().toString());
+        assertEquals("Grüße ☺", value(result.getResult(), "message").get());
     }
 
     /**
