@@ -142,6 +142,3 @@ Run the test suite with Maven and Java 25:
 mvn test
 ```
 
-## License
-
-No license file is currently included in this repository. Check with the maintainers before using or redistributing the project.
