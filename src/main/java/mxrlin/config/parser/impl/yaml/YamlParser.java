@@ -52,7 +52,12 @@ public class YamlParser extends AbstractParser {
             }
 
             if (!(parsedRoot instanceof ObjectNode rootObject)) {
-                result.addError(new Error(39, "Root YAML element must be a mapping"));
+                result.addError(new Error(
+                        39,
+                        "Root YAML element must be a mapping",
+                        lineParser.getRootLine(),
+                        lineParser.getRootColumn()
+                ));
                 return result;
             }
 
@@ -60,7 +65,7 @@ public class YamlParser extends AbstractParser {
             return result;
 
         } catch (YamlSyntaxException e) {
-            return new Result<>(new Error(304, "Invalid YAML syntax: " + e.getMessage(), e));
+            return new Result<>(new Error(304, "Invalid YAML syntax: " + e.getMessage(), e, e.getLine(), e.getColumn()));
         } catch (IOException e) {
             return new Result<>(new Error(301, "An error occured while reading from BufferedReader", e));
         }

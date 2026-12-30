@@ -14,25 +14,37 @@ public class Error {
     private final int code;
     private final String message;
     private final Exception exception;
+    private final int line;
+    private final int column;
     private boolean handled = false;
 
     public Error(int code, String message) {
-        this.code = code;
-        this.message = message;
-        this.exception = null;
+        this(code, message, null, false, -1, -1);
     }
 
     public Error(int code, String message, Exception exception) {
-        this.code = code;
-        this.message = message;
-        this.exception = exception;
+        this(code, message, exception, false, -1, -1);
     }
 
     public Error(int code, String message, Exception exception, boolean handled) {
+        this(code, message, exception, handled, -1, -1);
+    }
+
+    public Error(int code, String message, int line, int column) {
+        this(code, message, null, false, line, column);
+    }
+
+    public Error(int code, String message, Exception exception, int line, int column) {
+        this(code, message, exception, false, line, column);
+    }
+
+    public Error(int code, String message, Exception exception, boolean handled, int line, int column) {
         this.handled = handled;
         this.exception = exception;
         this.message = message;
         this.code = code;
+        this.line = line;
+        this.column = column;
     }
 
     public int getCode() {
@@ -45,6 +57,18 @@ public class Error {
 
     public Exception getException() {
         return exception;
+    }
+
+    public int getLine() {
+        return line;
+    }
+
+    public int getColumn() {
+        return column;
+    }
+
+    public boolean hasPosition() {
+        return line > 0 && column > 0;
     }
 
     public boolean hasException() {

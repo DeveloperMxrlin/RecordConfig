@@ -17,7 +17,9 @@ import mxrlin.config.tree.ObjectNode;
 import mxrlin.config.tree.ValueNode;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,10 +29,10 @@ class PropertiesParserTest {
     private final PropertiesParser parser = new PropertiesParser();
 
     /**
-     * Verifies parsing dotted keys, quoted values, whitespace, comments, and malformed lines.
+     * Verifies parsing dotted keys, quoted values, whitespace, and comments.
      */
     @Test
-    void parsesDottedKeysAndIgnoresCommentsAndMalformedLines() {
+    void parsesDottedKeysAndIgnoresComments() {
         Result<ObjectNode> result = parseResource("values.properties");
 
         assertFalse(result.hadErrors(), result.getErrors().toString());
@@ -42,7 +44,31 @@ class PropertiesParserTest {
         assertEquals("left=right", value(root.get("quoted").asObject(), "value").get());
         assertEquals("single quoted", value(root.get("single").asObject(), "value").get());
         assertEquals("padded value", value(root, "message").get());
-        assertFalse(root.has("ignored"));
+    }
+
+    @Test
+    void reportsMalformedLinesWithStructuredPositions() {
+        Result<ObjectNode> result = parser.parse(new ByteArrayInputStream(
+                "name=value\nthis line is invalid\n=missing-key\n".getBytes(StandardCharsets.UTF_8)
+        ));
+
+        assertTrue(result.hadErrors());
+        assertEquals(2, result.getErrors().size());
+        assertEquals(304, result.getErrors().get(0).getCode());
+        assertEquals(2, result.getErrors().get(0).getLine());
+        assertEquals(1, result.getErrors().get(0).getColumn());
+        assertEquals(3, result.getErrors().get(1).getLine());
+        assertEquals(1, result.getErrors().get(1).getColumn());
+    }
+
+    @Test
+    void parsesUtf8Values() {
+        Result<ObjectNode> result = parser.parse(new ByteArrayInputStream(
+                "message=Grüße ☺".getBytes(StandardCharsets.UTF_8)
+        ));
+
+        assertFalse(result.hadErrors(), result.getErrors().toString());
+        assertEquals("Grüße ☺", value(result.getResult(), "message").get());
     }
 
     /**

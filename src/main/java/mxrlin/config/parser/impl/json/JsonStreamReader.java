@@ -84,7 +84,7 @@ class JsonStreamReader {
                 yield createValueNode(parent, segment, null);
             }
             default -> {
-                if (currentChar == '-' || Character.isDigit(currentChar)) {
+                if (currentChar == '-' || isDigit(currentChar)) {
                     yield createValueNode(parent, segment, parseNumber());
                 }
                 throw syntaxError("Unexpected character '" + (char) currentChar + "'");
@@ -269,8 +269,8 @@ class JsonStreamReader {
         if (currentChar == '0') {
             sb.append('0');
             advance();
-        } else if (Character.isDigit(currentChar)) {
-            while (Character.isDigit(currentChar)) {
+        } else if (isDigit(currentChar)) {
+            while (isDigit(currentChar)) {
                 sb.append((char) currentChar);
                 advance();
             }
@@ -282,10 +282,10 @@ class JsonStreamReader {
             isFloating = true;
             sb.append('.');
             advance();
-            if (!Character.isDigit(currentChar)) {
+            if (!isDigit(currentChar)) {
                 throw syntaxError("Expected digit after decimal point");
             }
-            while (Character.isDigit(currentChar)) {
+            while (isDigit(currentChar)) {
                 sb.append((char) currentChar);
                 advance();
             }
@@ -299,10 +299,10 @@ class JsonStreamReader {
                 sb.append((char) currentChar);
                 advance();
             }
-            if (!Character.isDigit(currentChar)) {
+            if (!isDigit(currentChar)) {
                 throw syntaxError("Expected digit in exponent");
             }
-            while (Character.isDigit(currentChar)) {
+            while (isDigit(currentChar)) {
                 sb.append((char) currentChar);
                 advance();
             }
@@ -345,6 +345,10 @@ class JsonStreamReader {
         advance();
     }
 
+    private boolean isDigit(int character) {
+        return character >= '0' && character <= '9';
+    }
+
     private void advance() throws IOException {
         currentChar = reader.read();
         if (currentChar == '\n') {
@@ -356,6 +360,6 @@ class JsonStreamReader {
     }
 
     private JsonSyntaxException syntaxError(String message) {
-        return new JsonSyntaxException(message + " at line " + line + ", column " + column);
+        return new JsonSyntaxException(message, line, column);
     }
 }

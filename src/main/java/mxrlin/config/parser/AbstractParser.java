@@ -19,6 +19,8 @@ import mxrlin.config.tree.ObjectNode;
 import mxrlin.config.tree.ValueNode;
 
 import java.io.*;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 public abstract class AbstractParser {
@@ -34,10 +36,16 @@ public abstract class AbstractParser {
     }
 
     public Result<ObjectNode> parse(InputStream stream, List<FieldProperties> fieldProperties) {
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream))) {
+        if (stream == null) return Result.of(1, "InputStream cannot be null");
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                stream,
+                StandardCharsets.UTF_8.newDecoder()
+                        .onMalformedInput(CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(CodingErrorAction.REPORT)
+        ))) {
             return parseReader(reader, fieldProperties, null);
         } catch (IOException e) {
-            return new Result<>(new Error(300, "An error occured while reading InputStream", e));
+            return new Result<>(new Error(300, "An error occurred while reading UTF-8 InputStream", e));
         }
     }
 
@@ -46,8 +54,8 @@ public abstract class AbstractParser {
         if (source == null) return Result.of(1, "Source cannot be null");
         Result<InputStream> streamResult = source.getStream();
         if (streamResult.hadErrors()) return result.collectErrors("Source", streamResult);
-        try (InputStream stream = source.getStream().getResult()) {
-            return parse(stream, fieldProperties);
+        try {
+            return parse(streamResult.getResult(), fieldProperties);
         } catch (Exception e) {
             return new Result<>(new Error(300, "An error occured while reading InputStream", e));
         }

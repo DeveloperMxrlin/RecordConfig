@@ -17,8 +17,10 @@ import mxrlin.config.tree.ObjectNode;
 import mxrlin.config.tree.ValueNode;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -89,6 +91,7 @@ class YamlParserTest {
 
         assertTrue(result.hadErrors());
         assertEquals(304, result.getErrors().get(0).getCode());
+        assertTrue(result.getErrors().get(0).hasPosition());
     }
 
     /**
@@ -100,6 +103,40 @@ class YamlParserTest {
 
         assertTrue(result.hadErrors());
         assertEquals(39, result.getErrors().get(0).getCode());
+    }
+
+    @Test
+    void rejectsUnconsumedSequenceAfterMappingWithPosition() {
+        Result<ObjectNode> result = parser.parse(new ByteArrayInputStream(
+                "name: value\n- item\n".getBytes(StandardCharsets.UTF_8)
+        ));
+
+        assertTrue(result.hadErrors());
+        assertEquals(304, result.getErrors().get(0).getCode());
+        assertEquals(2, result.getErrors().get(0).getLine());
+        assertEquals(1, result.getErrors().get(0).getColumn());
+    }
+
+    @Test
+    void rejectsUnterminatedQuotedScalarWithPosition() {
+        Result<ObjectNode> result = parser.parse(new ByteArrayInputStream(
+                "name: \"unterminated".getBytes(StandardCharsets.UTF_8)
+        ));
+
+        assertTrue(result.hadErrors());
+        assertEquals(304, result.getErrors().get(0).getCode());
+        assertEquals(1, result.getErrors().get(0).getLine());
+        assertTrue(result.getErrors().get(0).getColumn() > 1);
+    }
+
+    @Test
+    void parsesUtf8Strings() {
+        Result<ObjectNode> result = parser.parse(new ByteArrayInputStream(
+                "message: Grüße ☺".getBytes(StandardCharsets.UTF_8)
+        ));
+
+        assertFalse(result.hadErrors(), result.getErrors().toString());
+        assertEquals("Grüße ☺", value(result.getResult(), "message").get());
     }
 
     /**
