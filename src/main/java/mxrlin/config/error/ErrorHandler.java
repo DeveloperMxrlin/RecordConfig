@@ -11,13 +11,12 @@ package mxrlin.config.error;
 
 import mxrlin.config.ConfigLoaderException;
 
-import java.util.List;
-
 public interface ErrorHandler {
 
-    /*
-    false to continue
-    true to abort
+    /**
+     * Handles a loading error. Returning {@code false} continues processing and returning {@code true} aborts it.
+     * Errors remain available from {@code loadResult}; {@code load} throws if any errors were reported, even when
+     * this handler returns {@code false}.
      */
     boolean handleError(Error error);
 

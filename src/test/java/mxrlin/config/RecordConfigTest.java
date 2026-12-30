@@ -9,6 +9,8 @@
 
 package mxrlin.config;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 import mxrlin.config.error.ErrorHandler;
 import mxrlin.config.error.Result;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecordConfigTest {
@@ -202,6 +205,46 @@ class RecordConfigTest {
                 "/record-config/errors/not-present.properties");
 
         assertError(result, 14);
+    }
+
+    @Test
+    void loadResultExposesErrorsAndValueWhenHandlerContinues() {
+        AtomicInteger handledErrors = new AtomicInteger();
+        RecordConfigFactory continueFactory = RecordConfigFactory.builder()
+                .useDefaults()
+                .errorHandler(error -> {
+                    handledErrors.incrementAndGet();
+                    return false;
+                })
+                .build();
+
+        Result<TestRecord> result = continueFactory.newLoader()
+                .fromResource("/record-config/errors/out-of-range.properties")
+                .loadResult(TestRecord.class);
+
+        assertTrue(result.hadErrors());
+        assertTrue(result.hasResult());
+        assertTrue(result.getErrors().stream().anyMatch(error -> error.getCode() == 53));
+        assertTrue(handledErrors.get() > 0);
+    }
+
+    @Test
+    void loadThrowsWhenHandlerContinuesAfterErrors() {
+        AtomicInteger handledErrors = new AtomicInteger();
+        RecordConfigFactory continueFactory = RecordConfigFactory.builder()
+                .useDefaults()
+                .errorHandler(error -> {
+                    handledErrors.incrementAndGet();
+                    return false;
+                })
+                .build();
+
+        ConfigLoaderException exception = assertThrows(ConfigLoaderException.class, () -> continueFactory.newLoader()
+                .fromResource("/record-config/errors/out-of-range.properties")
+                .load(TestRecord.class));
+
+        assertTrue(exception.getErrors().stream().anyMatch(error -> error.getCode() == 53));
+        assertTrue(handledErrors.get() > 0);
     }
 
     private Result<TestRecord> loadWithAbortOnErrors(String resource) {

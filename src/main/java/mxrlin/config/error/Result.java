@@ -43,7 +43,7 @@ public class Result<T> {
     }
 
     public List<Error> getErrors() {
-        return Collections.unmodifiableList(errors);
+        return List.copyOf(errors);
     }
 
     public boolean hasResult() {

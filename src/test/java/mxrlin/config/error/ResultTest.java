@@ -35,13 +35,18 @@ class ResultTest {
     @Test
     void returnedErrorsCannotBeAddedToOrRemovedFrom() {
         Error error = new Error(1, "failure");
+        Error additionalError = new Error(2, "additional");
         Result<String> result = new Result<>(error);
         List<Error> errors = result.getErrors();
 
         assertThrows(UnsupportedOperationException.class, () -> errors.add(new Error(2, "additional")));
         assertThrows(UnsupportedOperationException.class, () -> errors.remove(error));
 
-        assertEquals(List.of(error), result.getErrors());
+        result.addError(additionalError);
+
+        assertEquals(List.of(error), errors);
+        assertEquals(2, result.getErrors().size());
+        assertEquals(List.of(error, additionalError), result.getErrors());
     }
 
     @Test
