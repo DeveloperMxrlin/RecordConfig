@@ -151,11 +151,24 @@ public class ConfigLoader {
         return factory;
     }
 
+    /**
+     * Loads a configuration and returns the created object.
+     *
+     * @throws ConfigLoaderException if loading reports errors or does not produce an object, regardless of whether
+     *                                the configured error handler continues
+     */
     public <T> T load(Class<T> toCreate) {
         Result<T> result = loadResult(toCreate);
+        if (result.hadErrors()) throw new ConfigLoaderException(result.getErrors());
+        if (!result.hasResult()) throw new ConfigLoaderException(new Error(39, "No configuration result was produced"));
         return result.getResult();
     }
 
+    /**
+     * Loads a configuration while retaining all errors reported during processing. When the configured error handler
+     * continues, the result may contain both errors and an instantiated value; {@link Result#hasResult()} only
+     * indicates that a value was created, not that it is error-free.
+     */
     public <T> Result<T> loadResult(Class<T> toCreate) {
 
         ChangeableResult<T> totalResult = new ChangeableResult<>();

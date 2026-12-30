@@ -75,7 +75,9 @@ System.out.println(config.host());
 System.out.println(config.port());
 ```
 
-`load(Class<T>)` returns the loaded object. Use `loadResult(Class<T>)` when you also need to inspect errors:
+`load(Class<T>)` returns the loaded object or throws `ConfigLoaderException` if any loading error was reported or no
+object could be created. This is true even when the configured error handler continues. Use `loadResult(Class<T>)` when
+you need to inspect errors or deliberately handle a partially loaded object:
 
 ```java
 var result = RecordConfigFactory.getDefaultFactory()
@@ -87,8 +89,13 @@ if (result.hadErrors()) {
     result.getErrors().forEach(error -> System.err.println(error.getMessage()));
 }
 
+// hasResult() means an object was created; it does not mean that loading was error-free.
 ServerConfig config = result.getResult();
 ```
+
+An error handler returning `false` continues loading, so `loadResult()` may contain both errors and a value. Returning
+`true` aborts processing and may leave the result without a value. `ErrorHandler.THROW` throws immediately. In all cases,
+`load()` does not return a value when the load reports errors.
 
 ## Supported formats and sources
 
